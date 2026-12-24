@@ -282,6 +282,29 @@ class BuildTest(unittest.TestCase):
         crumbs = next(item for item in graph if item["@type"] == "BreadcrumbList")
         self.assertEqual([c["name"] for c in crumbs["itemListElement"]], ["Beranda", "Artikel", f"Judul {FUTURE}"])
 
+    def test_home_pages_have_hreflang_alternates_and_sitemap_entries(self):
+        self.build("2027-03-02")
+        for rel, lang, canonical in (("index.html", "en", f"{SITE}/"), ("id/index.html", "id", f"{SITE}/id/")):
+            html = self.read(rel)
+            self.assertIn(f'<html lang="{lang}"', html)
+            self.assertIn(f'<link rel="canonical" href="{canonical}">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="en" href="{SITE}/">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="id" href="{SITE}/id/">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{SITE}/">', html)
+            self.assertIn(f'<meta property="og:url" content="{canonical}">', html)
+        self.assertIn(f"<loc>{SITE}/id/</loc>\n    <lastmod>2026-12-24</lastmod>", self.sitemap())
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-24</lastmod>", self.sitemap())
+
+    def test_articles_are_indonesian_and_point_home_to_id(self):
+        self.build("2027-03-02")
+        html = self.read(f"blog/{FUTURE}/index.html")
+        self.assertIn('<html lang="id"', html)
+        self.assertIn('<a class="footer__top" href="../../id/">Beranda</a>', html)
+        self.assertIn('<a class="btn btn--primary btn--md header__cta" href="../../id/#contact">', html)
+        graph = json.loads(self.json_ld_blocks(html)[0])["@graph"]
+        crumbs = next(item for item in graph if item["@type"] == "BreadcrumbList")
+        self.assertEqual(crumbs["itemListElement"][0]["item"], f"{SITE}/id/")
+
     def test_every_internal_link_and_canonical_resolves(self):
         self.build("2027-03-02")
         for rel, path in site_files(self.root):

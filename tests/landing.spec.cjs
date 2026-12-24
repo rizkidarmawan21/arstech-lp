@@ -1,13 +1,13 @@
 const { test, expect } = require('@playwright/test');
 
-for (const width of [320, 390, 768, 1024, 1440]) {
+for (const width of [320, 390, 768, 900, 1024, 1440]) {
   test(`layout and content remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
     await expect(page).toHaveTitle(/Arstech/);
-    await expect(page.locator('h1')).toContainText('Kurang ribet.');
+    await expect(page.locator('h1')).toContainText('Less friction.');
     await expect(page.locator('#diagram')).toHaveClass(/is-rendered/);
     for (const id of ['capabilities', 'process', 'studio', 'mission', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
@@ -25,6 +25,9 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
     expect(layout.clipped).toEqual([]);
     expect(layout.unresolved).toBe(false);
+    // One row: the header keeps its fixed height, nothing wraps into a second line.
+    const headerH = parseFloat(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--header-h')));
+    expect((await page.locator('.header').boundingBox()).height).toBeLessThanOrEqual(headerH + 1);
     expect(errors).toEqual([]);
     await expect(page.locator('a[href*="62812345678"]')).toHaveCount(0);
     await expect(page.locator('.footer__top')).toHaveAttribute('href', '#top');
@@ -39,9 +42,9 @@ test('service exploration updates the workflow and project brief', async ({ page
   await ai.click();
   await expect(ai).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#cap-trigger-1')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#preview-title')).toHaveText('Lebih sedikit mengulang.');
+  await expect(page.locator('#preview-title')).toHaveText('Less repetition. More attention.');
   await page.locator('#preview-cta').click();
-  await expect(page.locator('#cf-type')).toHaveValue('Sistem AI');
+  await expect(page.locator('#cf-type')).toHaveValue('AI system');
   await page.locator('#cf-submit').click();
   await expect(page.locator('#cf-name')).toBeFocused();
   await expect(page.locator('#cf-name')).toHaveAttribute('aria-invalid', 'true');
@@ -50,19 +53,19 @@ test('service exploration updates the workflow and project brief', async ({ page
   await page.locator('#cf-message').fill('We need help routing customer requests.');
   await page.locator('#cf-consent').check();
   await page.locator('#cf-submit').click();
-  await expect(page.locator('#cf-status')).toContainText('Email Anda siap dikirim');
+  await expect(page.locator('#cf-status')).toContainText('Your brief is ready to send');
   const draft = await page.locator('#cf-status a').getAttribute('href');
   const url = new URL(draft);
   expect(url.protocol).toBe('mailto:');
   expect(url.pathname).toBe('info@arstech.my.id');
-  expect(url.searchParams.get('body')).toContain('Jenis proyek: Sistem AI');
+  expect(url.searchParams.get('body')).toContain('Project type: AI system');
   expect(url.searchParams.get('body')).toContain('We need help routing customer requests.');
 });
 
 test('ASCII sculptures have accessible descriptions and render in both sections', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /Orbit tiga dimensi/ })).toBeVisible();
-  const process = page.getByRole('img', { name: /Tiga lapisan ASCII biru/ });
+  await expect(page.getByRole('img', { name: /three-dimensional orbit/ })).toBeVisible();
+  const process = page.getByRole('img', { name: /Three blue ASCII layers/ });
   await process.scrollIntoViewIfNeeded();
   await expect(process).toHaveClass(/is-rendered/);
   await expect(page.locator('[data-ascii-art] canvas')).toHaveCount(2);
@@ -157,8 +160,8 @@ test('illustration loops automatically and pauses outside the viewport', async (
   await page.waitForTimeout(1000);
   await expect(bench).toHaveAttribute('data-run-step', 'idle');
   await page.locator('#cap-trigger-2').click();
-  await expect(page.locator('#preview-app')).toHaveText('Ruang kerja berbantuan AI');
-  await expect(page.locator('#preview-result')).toHaveText('Siap diperiksa manusia');
+  await expect(page.locator('#preview-app')).toHaveText('AI-assisted workspace');
+  await expect(page.locator('#preview-result')).toHaveText('Ready for human review');
   await bench.scrollIntoViewIfNeeded();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(bench).toHaveAttribute('data-run-step', 'done');
@@ -248,4 +251,43 @@ test('mobile preview stays compact and services remain manually selectable', asy
   await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '2');
   await page.locator('#cap-trigger-4').click();
   await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '4');
+});
+
+test('language switch: desktop header links to the Indonesian home', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const switcher = page.locator('.lang-switch--header');
+  await expect(switcher).toBeVisible();
+  await expect(switcher.locator('[aria-current="true"]')).toHaveText('EN');
+  const id = switcher.locator('a[hreflang="id"]');
+  await expect(id).toHaveAttribute('lang', 'id');
+  await expect(id).toHaveText('ID');
+  await id.focus();
+  expect(await id.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+  await id.click();
+  await expect(page).toHaveURL(/\/id\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+});
+
+test('language switch: mobile menu has the same pair with usable tap targets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.lang-switch--header')).toBeHidden();
+  await page.locator('#menu-toggle').click();
+  const switcher = page.locator('.lang-switch--menu');
+  await expect(switcher.locator('[aria-current="true"]')).toHaveText('EN');
+  const box = await switcher.locator('a[hreflang="id"]').boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await switcher.locator('a[hreflang="id"]').click();
+  await expect(page).toHaveURL(/\/id\/$/);
+});
+
+test('English home carries its canonical and the hreflang alternates', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://arstech.my.id/');
+  await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href', 'https://arstech.my.id/');
+  await expect(page.locator('link[hreflang="id"]')).toHaveAttribute('href', 'https://arstech.my.id/id/');
+  await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute('href', 'https://arstech.my.id/');
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /we build digital systems/);
 });

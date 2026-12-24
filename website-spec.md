@@ -40,8 +40,10 @@ The site is assembled by `build.py`. Pages are never edited as final HTML.
 ```
 src/
   layout.html                     the shell: head, main, script tags
-  partials/header.html            shared header and mobile menu
-  partials/footer.html            shared footer
+  partials/en/header.html         English header and mobile menu, for /
+  partials/en/footer.html         English footer, for /
+  partials/id/header.html         Indonesian header and mobile menu, for /id/ and the blog
+  partials/id/footer.html         Indonesian footer, for /id/ and the blog
   pages/**/*.html                 front matter plus page body
 build.py                          assembles src/ into the repository root
 ```
