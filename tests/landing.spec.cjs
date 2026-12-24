@@ -7,7 +7,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
     await expect(page).toHaveTitle(/Arstech/);
-    await expect(page.locator('h1')).toContainText('Less friction.');
+    await expect(page.locator('h1')).toContainText('Kurang ribet.');
     await expect(page.locator('#diagram')).toHaveClass(/is-rendered/);
     for (const id of ['capabilities', 'process', 'studio', 'mission', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
@@ -39,9 +39,9 @@ test('service exploration updates the workflow and project brief', async ({ page
   await ai.click();
   await expect(ai).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#cap-trigger-1')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#preview-title')).toHaveText('Less repetition. More attention.');
+  await expect(page.locator('#preview-title')).toHaveText('Lebih sedikit mengulang.');
   await page.locator('#preview-cta').click();
-  await expect(page.locator('#cf-type')).toHaveValue('AI system');
+  await expect(page.locator('#cf-type')).toHaveValue('Sistem AI');
   await page.locator('#cf-submit').click();
   await expect(page.locator('#cf-name')).toBeFocused();
   await expect(page.locator('#cf-name')).toHaveAttribute('aria-invalid', 'true');
@@ -50,19 +50,19 @@ test('service exploration updates the workflow and project brief', async ({ page
   await page.locator('#cf-message').fill('We need help routing customer requests.');
   await page.locator('#cf-consent').check();
   await page.locator('#cf-submit').click();
-  await expect(page.locator('#cf-status')).toContainText('Your brief is ready to send');
+  await expect(page.locator('#cf-status')).toContainText('Email Anda siap dikirim');
   const draft = await page.locator('#cf-status a').getAttribute('href');
   const url = new URL(draft);
   expect(url.protocol).toBe('mailto:');
   expect(url.pathname).toBe('info@arstech.my.id');
-  expect(url.searchParams.get('body')).toContain('Project type: AI system');
+  expect(url.searchParams.get('body')).toContain('Jenis proyek: Sistem AI');
   expect(url.searchParams.get('body')).toContain('We need help routing customer requests.');
 });
 
 test('ASCII sculptures have accessible descriptions and render in both sections', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('img', { name: /three-dimensional orbit/ })).toBeVisible();
-  const process = page.getByRole('img', { name: /Three blue ASCII layers/ });
+  await expect(page.getByRole('img', { name: /Orbit tiga dimensi/ })).toBeVisible();
+  const process = page.getByRole('img', { name: /Tiga lapisan ASCII biru/ });
   await process.scrollIntoViewIfNeeded();
   await expect(process).toHaveClass(/is-rendered/);
   await expect(page.locator('[data-ascii-art] canvas')).toHaveCount(2);
@@ -130,7 +130,7 @@ test('shared layout and article assets resolve at nested paths', async ({ page }
   for (const path of ['/blog/', '/blog/berapa-biaya-pembuatan-software-custom/', '/blog/erp-siap-pakai-vs-software-custom/', '/blog/otomasi-proses-bisnis-dengan-ai/']) {
     await page.goto(path);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('.nav-link[aria-current="page"]')).toHaveText('Articles');
+    await expect(page.locator('.nav-link[aria-current="page"]')).toHaveText('Artikel');
     for (const href of await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => link.href))) {
       expect((await page.request.get(href)).status()).toBe(200);
     }
@@ -157,8 +157,8 @@ test('illustration loops automatically and pauses outside the viewport', async (
   await page.waitForTimeout(1000);
   await expect(bench).toHaveAttribute('data-run-step', 'idle');
   await page.locator('#cap-trigger-2').click();
-  await expect(page.locator('#preview-app')).toHaveText('AI-assisted workspace');
-  await expect(page.locator('#preview-result')).toHaveText('Ready for human review');
+  await expect(page.locator('#preview-app')).toHaveText('Ruang kerja berbantuan AI');
+  await expect(page.locator('#preview-result')).toHaveText('Siap diperiksa manusia');
   await bench.scrollIntoViewIfNeeded();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(bench).toHaveAttribute('data-run-step', 'done');

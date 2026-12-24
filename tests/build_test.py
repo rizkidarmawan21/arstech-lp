@@ -280,7 +280,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(posting["datePublished"], "2027-03-02")
         self.assertEqual(posting["dateModified"], "2027-03-02")
         crumbs = next(item for item in graph if item["@type"] == "BreadcrumbList")
-        self.assertEqual([c["name"] for c in crumbs["itemListElement"]], ["Home", "Artikel", f"Judul {FUTURE}"])
+        self.assertEqual([c["name"] for c in crumbs["itemListElement"]], ["Beranda", "Artikel", f"Judul {FUTURE}"])
 
     def test_every_internal_link_and_canonical_resolves(self):
         self.build("2027-03-02")

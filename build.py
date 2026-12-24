@@ -46,8 +46,8 @@ SCHEDULE = "schedule.txt"
 OG_IMAGE = f"{SITE}/assets/og-card.png"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 DEFAULT_OG_ALT = (
-    "Arstech: we build digital systems that move businesses forward. "
-    "A diagram of connected systems around the Arstech core."
+    "Arstech: kami membangun sistem digital yang menggerakkan usaha. "
+    "Diagram sistem yang saling terhubung di sekitar inti Arstech."
 )
 MONTHS_ID = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
@@ -364,7 +364,7 @@ def article_jsonld(article):
         {
             "@type": "BreadcrumbList",
             "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
+                {"@type": "ListItem", "position": 1, "name": "Beranda", "item": f"{SITE}/"},
                 {"@type": "ListItem", "position": 2, "name": "Artikel", "item": f"{SITE}/blog/"},
                 {"@type": "ListItem", "position": 3, "name": meta["title"], "item": article.canonical},
             ],
@@ -438,7 +438,7 @@ def render_article(article, articles, today, templates, base):
         "og_image": OG_IMAGE,
         "og_image_alt": DEFAULT_OG_ALT,
         "footer_href": base + "index.html",
-        "footer_label": "Home",
+        "footer_label": "Beranda",
         "jsonld": article_jsonld(article),
     }
     html = render_page(templates, base, head, body, article.path)
@@ -602,7 +602,7 @@ def main(argv=None):
             "og_image": meta.get("og_image", OG_IMAGE),
             "og_image_alt": meta.get("og_image_alt", DEFAULT_OG_ALT),
             "footer_href": meta.get("footer_href", base + "index.html"),
-            "footer_label": meta.get("footer_label", "Home"),
+            "footer_label": meta.get("footer_label", "Beranda"),
             "jsonld": jsonld,
         }
         html = render_page(templates, base, head, body, page_file)
