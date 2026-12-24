@@ -14,9 +14,13 @@ COPY src ./src
 # unfilled placeholder, or anything other than one <h1> per page, so a broken
 # page fails the image build instead of shipping.
 #
-# BUILD_DATE decides which dated articles are published. It is a build
-# argument, so a new value is a new layer and Docker does not reuse an image
-# built on an earlier day. Empty means today in Asia/Jakarta.
+# Which day counts: build.py uses today in Asia/Jakarta unless BUILD_DATE is
+# set. Docker reuses this RUN from its cache when the instruction, the copied
+# files and the ARG value are unchanged. An empty BUILD_DATE does not change
+# that, so a non-forced deploy on a later day can reuse the output of an
+# earlier build. The Coolify app must build with the build cache disabled
+# ("Disable build cache"), see deploy/README.md. Never set BUILD_DATE in
+# Coolify: it fixes the day for every build.
 ARG BUILD_DATE=""
 RUN BUILD_DATE="$BUILD_DATE" python3 build.py
 

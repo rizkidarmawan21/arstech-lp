@@ -13,7 +13,7 @@ Open http://127.0.0.1:4173. No Node runtime is required to serve the site.
 
 ## Dated articles
 
-An article is `src/pages/blog/<slug>/index.html` with a `date` in its front matter, or a slot in `src/schedule.txt`. It is published on its date (Asia/Jakarta) and appears in no output before then. `BUILD_DATE=YYYY-MM-DD python3 build.py` builds as if it were that day, and `python3 build.py --due` lists the articles dated today. Publishing is described in `deploy/README.md`.
+An article is `src/pages/blog/<slug>/index.html` with a `date` in its front matter, or a slot in `src/schedule.txt`. It is published on its date (Asia/Jakarta) and appears in no output before then. `BUILD_DATE=YYYY-MM-DD python3 build.py` builds as if it were that day, and `python3 build.py --due` lists the articles due by today (dated on or before it). Publishing is described in `deploy/README.md`.
 
 ## Verification
 

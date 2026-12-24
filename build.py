@@ -14,8 +14,12 @@ matter (date: YYYY-MM-DD) or from a slot in src/schedule.txt, never both.
     python3 build.py                         build for today
     BUILD_DATE=2027-03-02 python3 build.py   build as if it were that day
     python3 build.py --check                 fail if committed output differs from src/
-    python3 build.py --due                   print the URLs of articles dated today, write nothing
+    python3 build.py --due                   print the URLs of articles published on or before today, write nothing
     python3 build.py --root DIR              read src/ from DIR and write there
+
+--due lists every article due by today, not only today's, so a missed run is
+repaired by the next one. With --root it reads an untrusted clone: symlinks,
+paths outside DIR, non-regular files and files over 1 MB are refused.
 
 Commit the generated files along with the source: the deploy copies the built
 HTML, it does not build it.
@@ -26,6 +30,7 @@ import json
 import os
 import posixpath
 import re
+import stat
 import sys
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -55,6 +60,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 ENTITY_AMP = re.compile(r"&(?!#\d+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)")
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+MAX_INPUT_BYTES = 1024 * 1024
 
 ORG = {
     "@type": "Organization",
@@ -95,11 +101,36 @@ class Article:
 
 def parse_iso(value, where):
     if not ISO_DATE.fullmatch(value):
-        sys.exit(f"{where}: expected a date as YYYY-MM-DD, got {value!r}")
+        sys.exit(f"{where}: expected a date as YYYY-MM-DD")
     try:
         return date.fromisoformat(value)
     except ValueError:
-        sys.exit(f"{where}: not a real calendar date: {value!r}")
+        sys.exit(f"{where}: not a real calendar date")
+
+
+def read_source(root, path):
+    """Read one input file. The clone may be untrusted: refuse a symlink on the way to the file, a path that
+    resolves outside root, a file that is not regular, and a file over MAX_INPUT_BYTES. Returns None if absent.
+    Errors name the path, never its content."""
+    current = root
+    for part in path.relative_to(root).parts:
+        current = current / part
+        if current.is_symlink():
+            sys.exit(f"{current.relative_to(root).as_posix()}: symlinks are refused")
+    shown = path.relative_to(root).as_posix()
+    if not path.exists():
+        return None
+    if not path.resolve().is_relative_to(root):
+        sys.exit(f"{shown}: resolves outside the site root")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        sys.exit(f"{shown}: not a regular file")
+    if info.st_size > MAX_INPUT_BYTES:
+        sys.exit(f"{shown}: larger than 1 MB")
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        sys.exit(f"{shown}: not UTF-8 text")
 
 
 def jakarta_today(now=None):
@@ -118,17 +149,18 @@ def build_date(check, manifest_as_of):
     return jakarta_today()
 
 
-def read_manifest(path):
-    if not path.is_file():
+def read_manifest(root):
+    text = read_source(root, root / MANIFEST)
+    if text is None:
         return None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        as_of = parse_iso(data["as_of"], path)
+        data = json.loads(text)
+        as_of = parse_iso(data["as_of"], MANIFEST)
         files = data["files"]
         if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
             raise TypeError("files must be a list of paths")
     except (ValueError, KeyError, TypeError) as err:
-        sys.exit(f"{path}: not a valid manifest ({err})")
+        sys.exit(f"{MANIFEST}: not a valid manifest ({err})")
     return {"as_of": as_of, "files": files}
 
 
@@ -165,14 +197,17 @@ def parse_page(text, path):
     return meta, text[end + 5:].lstrip("\n")
 
 
-def read_schedule(path):
+def read_schedule(root):
     """Return the start date and the slugs in order, from src/schedule.txt."""
-    if not path.is_file():
-        sys.exit(f"{path}: missing")
+    path = root / "src" / SCHEDULE
+    rel = path.relative_to(root).as_posix()
+    text = read_source(root, path)
+    if text is None:
+        sys.exit(f"{rel}: missing")
     start, slugs = None, []
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
-        where = f"{path}:{number}"
+        where = f"{rel}:{number}"
         if not line or line.startswith("#"):
             continue
         if line.startswith("start:"):
@@ -181,12 +216,12 @@ def read_schedule(path):
             start = parse_iso(line[len("start:"):].strip(), where)
         elif SLUG.fullmatch(line):
             if line in slugs:
-                sys.exit(f"{where}: '{line}' is listed twice")
+                sys.exit(f"{where}: a slug is listed twice")
             slugs.append(line)
         else:
-            sys.exit(f"{where}: expected 'start: YYYY-MM-DD' or a slug, got {line!r}")
+            sys.exit(f"{where}: expected 'start: YYYY-MM-DD' or a slug")
     if start is None:
-        sys.exit(f"{path}: no 'start: YYYY-MM-DD' line")
+        sys.exit(f"{rel}: no 'start: YYYY-MM-DD' line")
     return start, slugs
 
 
@@ -200,18 +235,18 @@ def schedule_dates(start, slugs):
     return dict(zip(slugs, dates))
 
 
-def load_articles(src):
-    start, slugs = read_schedule(src / SCHEDULE)
+def load_articles(root):
+    start, slugs = read_schedule(root)
     slots = schedule_dates(start, slugs)
     articles = {}
-    for path in sorted((src / "pages" / "blog").glob("*/index.html")):
+    for path in sorted((root / "src" / "pages" / "blog").glob("*/index.html")):
         slug = path.parent.name
         if not SLUG.fullmatch(slug):
             sys.exit(f"{path}: the folder name must be a lowercase slug")
-        meta, body = parse_page(path.read_text(encoding="utf-8"), path)
-        unknown = sorted(set(meta) - ARTICLE_KEYS)
+        meta, body = parse_page(read_source(root, path), path)
+        unknown = set(meta) - ARTICLE_KEYS
         if unknown:
-            sys.exit(f"{path}: not allowed in an article: {unknown}")
+            sys.exit(f"{path}: {len(unknown)} front matter key(s) not allowed in an article")
         for key in ARTICLE_REQUIRED:
             if not meta.get(key):
                 sys.exit(f"{path}: front matter is missing '{key}'")
@@ -230,7 +265,7 @@ def load_articles(src):
     for article in articles.values():
         for other in article.related:
             if other == article.slug or other not in articles:
-                sys.exit(f"{article.path}: related '{other}' must be another existing article")
+                sys.exit(f"{article.path}: related must name another existing article")
     return articles
 
 
@@ -425,7 +460,7 @@ def check_links(outputs, unpublished):
                 path = posixpath.normpath(posixpath.join(posixpath.dirname(rel), target))
             found = re.match(r"blog/([a-z0-9-]+)(?:/|$)", path)
             if found and found.group(1) in unpublished:
-                sys.exit(f"{rel}: links to unpublished article '{found.group(1)}' ({href})")
+                sys.exit(f"{rel}: links to unpublished article '{found.group(1)}'")
 
 
 def build_sitemap(entries):
@@ -485,13 +520,13 @@ def main(argv=None):
     src = root / "src"
     pages_dir = src / "pages"
     manifest_path = root / MANIFEST
-    previous = read_manifest(manifest_path)
+    previous = read_manifest(root)
     today = build_date(args.check, previous["as_of"] if previous else None)
 
-    articles = load_articles(src)
+    articles = load_articles(root)
     if args.due:
         for article in sorted(articles.values(), key=lambda a: a.slug):
-            if article.published_on == today:
+            if article.published_on <= today:
                 print(article.canonical)
         return
 

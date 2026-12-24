@@ -12,7 +12,6 @@ import importlib.util
 import json
 import os
 import posixpath
-import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +29,10 @@ FUTURE = "fixture-future"        # dated 2027-03-02 in its front matter
 LINKER = "fixture-linker"        # published 2026-09-19, related to FUTURE
 SCHED_A = "fixture-sched-a"      # first schedule slot: 2027-03-02 (Tuesday)
 SCHED_B = "fixture-sched-b"      # second schedule slot: 2027-03-04 (Thursday)
+
+
+def url(slug):
+    return f"{SITE}/blog/{slug}/"
 
 
 def article_source(slug, front, related=""):
@@ -102,10 +105,10 @@ class BuildTest(unittest.TestCase):
         self.root = self.tmp / "site"
         shutil.copytree(REPO, self.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
         blog = self.root / "src" / "pages" / "blog"
-        # The real scheduled articles would have no slot in the fixture schedule below, so drop them from the copy.
-        real_schedule = (REPO / "src" / "schedule.txt").read_text(encoding="utf-8")
-        for slug in re.findall(r"^[a-z0-9-]+$", real_schedule, re.M):
-            shutil.rmtree(blog / slug, ignore_errors=True)
+        # The real articles are not part of these fixtures: their dates would add to every --due list below.
+        for article in blog.iterdir():
+            if article.is_dir():
+                shutil.rmtree(article)
         self.write_source(FUTURE, article_source(FUTURE, "date: 2027-03-02\n"))
         self.write_source(LINKER, article_source(LINKER, "date: 2026-09-19\n", related=FUTURE))
         self.write_source(SCHED_A, article_source(SCHED_A, ""))
@@ -155,9 +158,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn(f"{SITE}/blog/{FUTURE}/", [i["url"] for i in item_list["itemListElement"]])
 
     def test_schedule_gives_tuesday_then_thursday(self):
-        self.assertEqual(self.due("2027-03-02"), [f"{SITE}/blog/{FUTURE}/", f"{SITE}/blog/{SCHED_A}/"])
-        self.assertEqual(self.due("2027-03-04"), [f"{SITE}/blog/{SCHED_B}/"])
-        self.assertEqual(self.due("2027-03-03"), [])
+        self.assertEqual(self.due("2027-03-01"), [url(LINKER)])
+        self.assertEqual(self.due("2027-03-02"), [url(FUTURE), url(LINKER), url(SCHED_A)])
+        self.assertEqual(self.due("2027-03-03"), [url(FUTURE), url(LINKER), url(SCHED_A)])
+        self.assertEqual(self.due("2027-03-04"), [url(FUTURE), url(LINKER), url(SCHED_A), url(SCHED_B)])
+
+    def test_missed_publish_day_is_listed_later(self):
+        # Nothing ran on 2027-03-02 or 2027-03-04. The next run still lists every article due by its day.
+        self.assertEqual(self.due("2027-03-05"), [url(FUTURE), url(LINKER), url(SCHED_A), url(SCHED_B)])
 
     def due(self, build_date):
         proc = run_build(self.root, build_date, ["--due"])
@@ -167,9 +175,50 @@ class BuildTest(unittest.TestCase):
     def test_due_writes_nothing(self):
         self.build("2027-03-01")
         before = {rel: path.read_bytes() for rel, path in site_files(self.root)}
-        self.assertEqual(self.due("2027-03-04"), [f"{SITE}/blog/{SCHED_B}/"])
+        self.assertIn(url(SCHED_B), self.due("2027-03-04"))
         after = {rel: path.read_bytes() for rel, path in site_files(self.root)}
         self.assertEqual(before, after)
+
+    def refused(self, reason):
+        proc = run_build(self.root, "2027-03-02", ["--due"])
+        output = proc.stdout + proc.stderr
+        self.assertNotEqual(proc.returncode, 0, output)
+        self.assertIn(reason, output)
+        self.assertNotIn("SECRET-MARKER", output)
+        self.assertNotIn("Isi fixture", output)
+
+    def outside_secret(self, name="outside.txt"):
+        path = self.tmp / name
+        path.write_text("SECRET-MARKER\n" + "Isi fixture\n" * 3, encoding="utf-8")
+        return path
+
+    def test_due_refuses_symlinked_schedule(self):
+        self.build("2027-03-02")
+        schedule = self.root / "src" / "schedule.txt"
+        schedule.unlink()
+        schedule.symlink_to(self.outside_secret())
+        self.refused("symlinks are refused")
+
+    def test_due_refuses_symlinked_article_file(self):
+        self.build("2027-03-02")
+        article = self.root / "src" / "pages" / "blog" / FUTURE / "index.html"
+        article.unlink()
+        article.symlink_to(self.outside_secret())
+        self.refused("symlinks are refused")
+
+    def test_due_refuses_symlinked_article_folder(self):
+        self.build("2027-03-02")
+        folder = self.root / "src" / "pages" / "blog" / SCHED_A
+        moved = self.tmp / "moved-article"
+        shutil.move(folder, moved)
+        folder.symlink_to(moved)
+        self.refused("symlinks are refused")
+
+    def test_due_refuses_a_file_over_1_mb(self):
+        self.build("2027-03-02")
+        article = self.root / "src" / "pages" / "blog" / FUTURE / "index.html"
+        article.write_text(article.read_text(encoding="utf-8") + "x" * (1024 * 1024), encoding="utf-8")
+        self.refused("larger than 1 MB")
 
     def test_stale_output_removed_only_if_listed_in_manifest(self):
         self.build("2027-03-02")
@@ -307,6 +356,110 @@ class BuildTest(unittest.TestCase):
         early_utc = datetime(2027, 3, 1, 16, 59, tzinfo=timezone.utc)
         self.assertEqual(build.jakarta_today(late_utc).isoformat(), "2027-03-02")
         self.assertEqual(build.jakarta_today(early_utc).isoformat(), "2027-03-01")
+
+
+GIT_STUB = """#!/usr/bin/env bash
+# Test stub for git. Only clone is allowed: it copies the fixture site into the target folder.
+echo "git $*" >> "$STUB_LOG"
+[ "$1" = clone ] || exit 2
+attempts="$(grep -c '^git ' "$STUB_LOG")"
+if [ "$attempts" -le "${STUB_GIT_FAILS:-0}" ]; then exit 128; fi
+cp -r -- "$STUB_SITE" "${@: -1}"
+"""
+
+CURL_STUB = """#!/usr/bin/env bash
+# Test stub for curl. A GET answers 200 when the site is live (STUB_LIVE=1, or after a POST), else 404.
+case " $* " in
+    *" -X POST "*)
+        cat > /dev/null  # the token config arrives on stdin
+        echo "curl POST $*" >> "$STUB_LOG"
+        touch "$STUB_POSTED"
+        exit 0 ;;
+esac
+echo "curl GET" >> "$STUB_LOG"
+if [ "${STUB_LIVE:-0}" = 1 ] || [ -f "$STUB_POSTED" ]; then printf 200; else printf 404; fi
+"""
+
+
+class PublishDueTest(unittest.TestCase):
+    """deploy/publish-due.sh with stub git and curl on PATH: no network and no Coolify."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="arstech-publish-test-"))
+        self.site = self.tmp / "fixture-site"
+        shutil.copytree(REPO, self.site, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        for name, text in (("git", GIT_STUB), ("curl", CURL_STUB)):
+            stub = self.bin / name
+            stub.write_text(text, encoding="utf-8")
+            os.chmod(stub, 0o755)
+        self.log = self.tmp / "calls.log"
+        self.token = self.tmp / "token"
+        self.token.write_text("test-token\n", encoding="utf-8")
+        os.chmod(self.token, 0o600)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_script(self, coolify="http://127.0.0.1:9", live=False, git_fails=0):
+        env = {
+            "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
+            "HOME": str(self.tmp),
+            "STUB_LOG": str(self.log),
+            "STUB_SITE": str(self.site),
+            "STUB_POSTED": str(self.tmp / "posted"),
+            "STUB_LIVE": "1" if live else "0",
+            "STUB_GIT_FAILS": str(git_fails),
+            "ARSTECH_REPO_URL": "https://example.invalid/site.git",
+            "ARSTECH_TOKEN_FILE": str(self.token),
+            "ARSTECH_WAIT_SECONDS": "0",
+            "ARSTECH_CLONE_DELAY": "0",
+            "COOLIFY_URL": coolify,
+        }
+        return subprocess.run(
+            ["bash", str(REPO / "deploy" / "publish-due.sh")],
+            env=env, capture_output=True, text=True, timeout=120,
+        )
+
+    def calls(self):
+        return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
+
+    def test_all_live_does_nothing(self):
+        proc = self.run_script(live=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("all live", proc.stdout + proc.stderr)
+        self.assertFalse([c for c in self.calls() if c.startswith("curl POST")])
+
+    def test_missing_article_posts_forced_deploy_then_waits_for_live(self):
+        proc = self.run_script(live=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        posts = [c for c in self.calls() if c.startswith("curl POST")]
+        self.assertEqual(len(posts), 1, self.calls())
+        self.assertIn("force=true", posts[0])
+        self.assertNotIn("test-token", "\n".join(self.calls()), "the token must not reach argv or the log")
+        self.assertIn("live:", proc.stdout + proc.stderr)
+
+    def test_http_coolify_url_is_rejected_before_any_call(self):
+        proc = self.run_script(coolify="http://example.com", live=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("COOLIFY_URL must be https://", proc.stdout + proc.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_loopback_http_coolify_url_is_accepted(self):
+        proc = self.run_script(coolify="http://127.0.0.1:8080", live=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_clone_is_retried_three_times(self):
+        proc = self.run_script(live=True, git_fails=2)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(len([c for c in self.calls() if c.startswith("git clone")]), 3)
+
+    def test_clone_gives_up_after_three_tries(self):
+        proc = self.run_script(live=True, git_fails=3)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(len([c for c in self.calls() if c.startswith("git clone")]), 3)
+        self.assertIn("after 3 attempts", proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":

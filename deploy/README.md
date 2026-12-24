@@ -1,25 +1,42 @@
 # Publishing the dated articles
 
+## Hard gate: no push or merge to the live branch yet
+
+Do NOT push this branch, and do NOT merge it into `redesign/arstech-studio`, until the Coolify app uses the
+`Dockerfile` pack. Coolify auto deploy is on for the live branch, so a push deploys it. Under the `static` pack Coolify
+serves the whole repository root: `src/`, `build.py`, `deploy/` and `tests/` would become public, and so would the
+source of articles that are not due yet. Order: (1) switch the app to the `Dockerfile` pack, (2) only then push or
+merge.
+
 Nothing in this folder is installed or enabled. The files are ready; the steps below are for the owner to run,
 after the decisions listed under "Before you install".
 
 ## What runs
 
-- `publish-due.sh` clones the live branch (default `redesign/arstech-studio`) into a temporary folder and runs
-  `build.py --due --root <clone>`. That prints the URL of each article dated today. If all of them answer 200, the
-  script does nothing. Otherwise it asks Coolify for a forced rebuild (`POST /api/v1/deploy?uuid=...&force=true`, no
-  Docker cache), polls the URLs for up to `ARSTECH_WAIT_SECONDS` (default 900), and exits 1 on timeout so the unit
-  shows failed. The next timer run retries.
+- `publish-due.sh` clones the live branch (default `redesign/arstech-studio`) into a temporary folder. The clone is
+  tried 3 times, each under `timeout 300`, with 30 seconds between tries. It then runs `build.py --due --root <clone>`,
+  which prints the URL of every article that is due: dated on or before today. If all of them answer 200, the script
+  does nothing. Otherwise it asks Coolify for a forced rebuild (`POST /api/v1/deploy?uuid=...&force=true`, no Docker
+  cache), polls the URLs for up to `ARSTECH_WAIT_SECONDS` (default 900), and exits 1 on timeout so the unit shows
+  failed. The next timer run retries. Because the check covers every due article, a missed day is published by the
+  next run.
+- The script refuses a `COOLIFY_URL` that is not `https://`, or `http://127.0.0.1` or `http://localhost`.
 - `arstech-publish.timer` starts the service at 07:00 and 13:00 Asia/Jakarta. `Persistent=true` runs a missed run
   at the next start.
-- `arstech-publish.service` is a user unit with hardening: no capabilities, no new privileges, read-only system and
-  home, a private `/tmp`, and read access only to the token folder.
+- `arstech-publish.service` is a user unit and is NOT sandboxed. The unit runs as `admin` and can read and write
+  whatever `admin` can, including the token file. This host has `apparmor_restrict_unprivileged_userns=1`, so the
+  namespace-based directives (`ProtectHome`, `ProtectSystem`, `ReadOnlyPaths`, `PrivateTmp`) and
+  `CapabilityBoundingSet=` do not work in a user unit; `CapabilityBoundingSet=` makes it fail with status 218. Only
+  `NoNewPrivileges`, `RestrictSUIDSGID` and `LockPersonality` are set. For isolation a system unit with its own
+  user is needed.
 
 ## Fetched code is not executed by the publisher
 
 The clone is read as data. The script runs `build.py` from this checkout, and that code only parses the clone's
-`src/schedule.txt` and front matter and prints URLs. It writes nothing and runs no hooks. Keep this checkout on a
-branch whose `build.py` you have reviewed.
+`src/schedule.txt`, the manifest and the front matter of the articles, and prints URLs. It writes nothing and runs no
+hooks. Before reading, `build.py --due` refuses, with an error that names the path and never prints content: any
+symlink on the way to an input, any path that resolves outside the clone, any file that is not a regular file, and
+any file over 1 MB. Keep this checkout on a branch whose `build.py` you have reviewed.
 
 Coolify's Dockerfile pack is different: its build runs the repository's `Dockerfile`, which runs `build.py` from the
 branch, inside the image build. That is the normal build and is part of any deploy with that pack.
@@ -35,6 +52,10 @@ branch, inside the image build. That is the normal build and is part of any depl
 3. The token. Create a Coolify API token with deploy rights for this app only. The agent does not create or copy it.
 4. Publication. The public repository shows every file on the live branch, including the source of unpublished
    articles. Push only when the articles are approved.
+5. Coolify app settings, before the first deploy from this branch (owner): build pack `Dockerfile`; turn on
+   "Disable build cache" (`disable_build_cache`, present in Coolify 4.7.13). Never set `BUILD_DATE` in Coolify: it
+   fixes the day for every build. The publisher's all-due check repairs a stale image on its next run, because an
+   article that is due but not yet in the image does not answer 200 and triggers a forced rebuild.
 
 ## Install (owner)
 
@@ -46,7 +67,7 @@ mkdir -p ~/.config/arstech-publish
 nano ~/.config/arstech-publish/token          # paste the token, save
 chmod 600 ~/.config/arstech-publish/token
 
-# 2. Environment for the unit. Replace the host with the real Coolify URL.
+# 2. Environment for the unit. Replace the host with the real Coolify URL (https, or http on 127.0.0.1 or localhost).
 printf '%s\n' 'COOLIFY_URL=https://COOLIFY-HOST' > ~/.config/arstech-publish/env
 chmod 600 ~/.config/arstech-publish/env
 
@@ -65,7 +86,7 @@ systemctl --user enable --now arstech-publish.timer
 systemctl --user list-timers arstech-publish.timer
 ```
 
-Dry run before the first timer run. This only reads the live branch and prints today's URLs:
+Dry run before the first timer run. This only reads the live branch and prints the due URLs:
 
 ```sh
 T="$(mktemp -d)" && git clone --depth 1 --branch redesign/arstech-studio https://github.com/rizkidarmawan21/arstech-lp.git "$T/site" \
@@ -87,9 +108,9 @@ Logs: `journalctl --user -u arstech-publish.service -n 50`.
 ## Notes
 
 - Dates: `build.py` uses the day in Asia/Jakarta (UTC+7). The timer runs in Asia/Jakarta too, so the two agree.
-- Docker cache: the image build caches `RUN python3 build.py`. A forced rebuild (`force=true`) skips the cache, so
-  the build sees the new day. `ARG BUILD_DATE` in the Dockerfile lets a build pass an explicit date instead, which
-  also changes the cache key.
+- Docker cache: `RUN python3 build.py` is cached by Docker. With `BUILD_DATE` empty, a non-forced deploy on a later
+  day can reuse the output of an earlier build, so the new article is missing. That is why go-live step 5 turns off
+  the build cache in Coolify. The publisher's `force=true` request also skips the cache.
 - Coolify API: `POST /api/v1/deploy` with `uuid` and `force` in the query. Checked against `routes/api.php` and
   `DeployController::deploy` of the installed Coolify 4.7.13 (container `coolify`). `GET` on that route returns 405
   "This endpoint has changed to a POST request", so the script must send `-X POST`. `force` is read with

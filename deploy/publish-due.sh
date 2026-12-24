@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Publish the blog articles whose date has come. Run by arstech-publish.service.
 #
-# 1. Fetch the live branch into a temporary folder.
-# 2. Ask build.py --due which articles are dated today. The build.py used is
-#    the one in this checkout. It reads the fetched files as data (schedule
-#    and front matter), so no fetched code runs here.
+# 1. Fetch the live branch into a temporary folder (3 tries, each under a timeout).
+# 2. Ask build.py --due which articles are due, that is every article dated on
+#    or before today, so a missed run is repaired. The build.py used is the one
+#    in this checkout. It reads the fetched files as data (schedule and front
+#    matter), so no fetched code runs here.
 # 3. If every such URL answers 200, do nothing.
 # 4. Otherwise ask Coolify for a forced (no-cache) rebuild and poll until the
 #    URLs answer 200. On timeout, exit 1 so the unit shows failed. The next
@@ -17,6 +18,7 @@ APP_UUID="${COOLIFY_APP_UUID:-ecird72pz4djkpdmg0vfise2}"
 COOLIFY_URL="${COOLIFY_URL:?COOLIFY_URL is not set, see deploy/README.md}"
 TOKEN_FILE="${ARSTECH_TOKEN_FILE:-$HOME/.config/arstech-publish/token}"
 WAIT_SECONDS="${ARSTECH_WAIT_SECONDS:-900}"
+CLONE_DELAY="${ARSTECH_CLONE_DELAY:-30}"
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 build_py="$here/../build.py"
@@ -36,6 +38,33 @@ all_live() {
         fi
     done
     return 0
+}
+
+check_url() {
+    # Coolify gets the token, so it must be reached over https, or over plain
+    # http only on this machine.
+    case "$COOLIFY_URL" in
+        https://*) ;;
+        http://127.0.0.1|http://127.0.0.1:*|http://127.0.0.1/*) ;;
+        http://localhost|http://localhost:*|http://localhost/*) ;;
+        *) log "COOLIFY_URL must be https:// or http://127.0.0.1 or http://localhost"; exit 1 ;;
+    esac
+}
+
+clone_site() {
+    local attempt
+    for attempt in 1 2 3; do
+        if timeout 300 git clone --quiet --depth 1 --branch "$BRANCH" -- "$REPO_URL" "$T/site"; then
+            return 0
+        fi
+        log "git clone failed (attempt $attempt of 3)"
+        rm -rf -- "${T:?}/site"
+        if [ "$attempt" -lt 3 ]; then
+            sleep "$CLONE_DELAY"
+        fi
+    done
+    log "git clone failed after 3 attempts"
+    exit 1
 }
 
 check_token() {
@@ -61,14 +90,15 @@ coolify_deploy() {
 }
 
 main() {
+    check_url
     T="$(mktemp -d)"
     trap 'rm -rf -- "${T:?}"' EXIT
 
-    git clone --quiet --depth 1 --branch "$BRANCH" -- "$REPO_URL" "$T/site"
+    clone_site
 
     due="$(env -u BUILD_DATE python3 -I "$build_py" --due --root "$T/site")"
     if [ -z "$due" ]; then
-        log "no article is dated today on $BRANCH"
+        log "no article is due on $BRANCH"
         exit 0
     fi
     mapfile -t urls <<< "$due"
