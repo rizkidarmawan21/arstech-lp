@@ -450,6 +450,12 @@ class PublishDueTest(unittest.TestCase):
         proc = self.run_script(coolify="http://127.0.0.1:8080", live=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
+    def test_userinfo_in_coolify_url_is_rejected_before_any_call(self):
+        proc = self.run_script(coolify="http://127.0.0.1:80@example.com", live=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("COOLIFY_URL must not contain @", proc.stdout + proc.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_clone_is_retried_three_times(self):
         proc = self.run_script(live=True, git_fails=2)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

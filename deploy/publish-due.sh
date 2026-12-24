@@ -42,7 +42,13 @@ all_live() {
 
 check_url() {
     # Coolify gets the token, so it must be reached over https, or over plain
-    # http only on this machine.
+    # http only on this machine. An @ makes the part before it userinfo, so
+    # http://127.0.0.1:80@host would pass the loopback patterns and send the
+    # token to host.
+    if [[ "$COOLIFY_URL" == *@* ]]; then
+        log "COOLIFY_URL must not contain @"
+        exit 1
+    fi
     case "$COOLIFY_URL" in
         https://*) ;;
         http://127.0.0.1|http://127.0.0.1:*|http://127.0.0.1/*) ;;

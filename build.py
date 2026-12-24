@@ -512,7 +512,7 @@ def read_or_none(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the Arstech static site.")
     parser.add_argument("--check", action="store_true", help="fail if the committed output differs from src/")
-    parser.add_argument("--due", action="store_true", help="print the URLs of articles dated today and write nothing")
+    parser.add_argument("--due", action="store_true", help="print the URLs of articles published on or before today, write nothing")
     parser.add_argument("--root", type=Path, default=ROOT, help="site root: reads src/ and writes there")
     args = parser.parse_args(argv)
 
