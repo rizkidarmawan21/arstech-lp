@@ -7,7 +7,7 @@ after the decisions listed under "Before you install".
 
 - `publish-due.sh` clones the live branch (default `redesign/arstech-studio`) into a temporary folder and runs
   `build.py --due --root <clone>`. That prints the URL of each article dated today. If all of them answer 200, the
-  script does nothing. Otherwise it asks Coolify for a forced rebuild (`GET /api/v1/deploy?uuid=...&force=true`, no
+  script does nothing. Otherwise it asks Coolify for a forced rebuild (`POST /api/v1/deploy?uuid=...&force=true`, no
   Docker cache), polls the URLs for up to `ARSTECH_WAIT_SECONDS` (default 900), and exits 1 on timeout so the unit
   shows failed. The next timer run retries.
 - `arstech-publish.timer` starts the service at 07:00 and 13:00 Asia/Jakarta. `Persistent=true` runs a missed run
@@ -90,7 +90,9 @@ Logs: `journalctl --user -u arstech-publish.service -n 50`.
 - Docker cache: the image build caches `RUN python3 build.py`. A forced rebuild (`force=true`) skips the cache, so
   the build sees the new day. `ARG BUILD_DATE` in the Dockerfile lets a build pass an explicit date instead, which
   also changes the cache key.
-- Coolify API: `GET /api/v1/deploy` with `uuid` and `force` is taken from the public Coolify v4.0.0 OpenAPI file. It
-  has not been checked against the installed Coolify 4.7.13. Check the endpoint on the server before the first run.
+- Coolify API: `POST /api/v1/deploy` with `uuid` and `force` in the query. Checked against `routes/api.php` and
+  `DeployController::deploy` of the installed Coolify 4.7.13 (container `coolify`). `GET` on that route returns 405
+  "This endpoint has changed to a POST request", so the script must send `-X POST`. `force` is read with
+  `$request->boolean('force')`, so the query string works.
 - Token handling: the token goes to curl through a config on stdin (`curl -K -`). It is never in argv or the log, and
   the script refuses a token file that is not mode 600 or 400.

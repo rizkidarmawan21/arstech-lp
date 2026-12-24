@@ -56,7 +56,7 @@ coolify_deploy() {
         printf 'header = "Authorization: Bearer '
         tr -d '\r\n' < "$TOKEN_FILE"
         printf '"\n'
-    } | curl -fsS --max-time 60 -K - -o /dev/null \
+    } | curl -fsS --max-time 60 -X POST -K - -o /dev/null \
         "$COOLIFY_URL/api/v1/deploy?uuid=$APP_UUID&force=true"
 }
 
