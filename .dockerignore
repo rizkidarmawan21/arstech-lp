@@ -7,6 +7,12 @@
 node_modules
 *.log
 
+# Tests and publishing scripts run outside the image
+tests
+deploy
+test-results
+playwright-report
+
 # Documentation, not part of the image
 design.md
 website-spec.md

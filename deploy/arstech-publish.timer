@@ -1,0 +1,12 @@
+# systemd USER timer. Nothing here is installed by the repository: see README.md.
+[Unit]
+Description=Run the Arstech article publisher at 07:00 and 13:00 Asia/Jakarta
+
+[Timer]
+OnCalendar=*-*-* 07:00:00 Asia/Jakarta
+OnCalendar=*-*-* 13:00:00 Asia/Jakarta
+Persistent=true
+Unit=arstech-publish.service
+
+[Install]
+WantedBy=timers.target

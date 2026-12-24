@@ -9,11 +9,16 @@ WORKDIR /site
 COPY build.py ./
 COPY src ./src
 
-# Writes index.html, blog/**, and sitemap.xml into /site.
+# Writes index.html, blog/**, sitemap.xml and build-manifest.json into /site.
 # build.py exits non-zero on an empty page, a missing required field, an
 # unfilled placeholder, or anything other than one <h1> per page, so a broken
 # page fails the image build instead of shipping.
-RUN python3 build.py
+#
+# BUILD_DATE decides which dated articles are published. It is a build
+# argument, so a new value is a new layer and Docker does not reuse an image
+# built on an earlier day. Empty means today in Asia/Jakarta.
+ARG BUILD_DATE=""
+RUN BUILD_DATE="$BUILD_DATE" python3 build.py
 
 # ---- Stage 2: serve -----------------------------------------------------
 FROM nginx:1.31.9-alpine

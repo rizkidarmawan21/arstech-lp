@@ -1,0 +1,5 @@
+# Blog schedule. Read by build.py. Moving the schedule means editing the start line only.
+# An article is published on its date (Asia/Jakarta). Its source must not have a date itself.
+# The nth slug below gets the nth Tuesday or Thursday on or after start.
+# Add a slug here only when src/pages/blog/<slug>/index.html exists.
+start: 2027-01-05

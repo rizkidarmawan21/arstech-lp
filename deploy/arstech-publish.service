@@ -1,0 +1,23 @@
+# systemd USER unit. Nothing here is installed by the repository: see README.md.
+[Unit]
+Description=Publish Arstech articles whose date has come
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/arstech-publish/env
+ExecStart=/bin/bash %h/agents/arstech-lp/repos/arstech-lp/deploy/publish-due.sh
+
+# The script needs no write access outside its temporary folder and reads
+# only the token file. It runs with no capabilities and no way to gain more.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadOnlyPaths=%h/.config/arstech-publish
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=

@@ -2,39 +2,138 @@
 """
 Build the Arstech static site.
 
-Reads every page in src/pages/, wraps it in src/layout.html with the shared
+Reads the pages in src/pages/, wraps each in src/layout.html with the shared
 header and footer partials, and writes plain HTML to the repository root.
-It also regenerates sitemap.xml from the pages it built.
+It also writes sitemap.xml and build-manifest.json.
 
-Run from the project root:
+Blog articles are dated. An article is published on its date (Asia/Jakarta,
+UTC+7). Before that day it appears in no output: no page, no list card, no
+JSON-LD, no sitemap entry, no related link. Its date comes from the front
+matter (date: YYYY-MM-DD) or from a slot in src/schedule.txt, never both.
 
-    python3 build.py
+    python3 build.py                         build for today
+    BUILD_DATE=2027-03-02 python3 build.py   build as if it were that day
+    python3 build.py --check                 fail if committed output differs from src/
+    python3 build.py --due                   print the URLs of articles dated today, write nothing
+    python3 build.py --root DIR              read src/ from DIR and write there
 
-The output is ordinary static HTML with no runtime dependency, so the
-Dockerfile stays a plain COPY. Commit the generated files along with the
-source: the deploy copies the built HTML, it does not build it.
+Commit the generated files along with the source: the deploy copies the built
+HTML, it does not build it.
 """
 
+import argparse
+import json
+import os
+import posixpath
 import re
 import sys
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT / "src"
-PAGES = SRC / "pages"
 SITE = "https://arstech.my.id"
+JAKARTA = timezone(timedelta(hours=7))
 WORDS_PER_MINUTE = 200
+SCHEDULE_WEEKDAYS = (1, 3)  # Tuesday, Thursday
+MANIFEST = "build-manifest.json"
+SCHEDULE = "schedule.txt"
+OG_IMAGE = f"{SITE}/assets/og-card.png"
+DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 DEFAULT_OG_ALT = (
     "Arstech: we build digital systems that move businesses forward. "
     "A diagram of connected systems around the Arstech core."
 )
+MONTHS_ID = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+    "Agustus", "September", "Oktober", "November", "Desember",
+]
+ARTICLE_KEYS = {"lang", "title", "description", "tag", "card_title", "card_summary", "date", "updated", "related"}
+ARTICLE_REQUIRED = ("lang", "title", "description", "tag", "card_title", "card_summary")
+PAGE_REQUIRED = ("title", "description", "canonical", "jsonld", "lastmod")
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+ENTITY_AMP = re.compile(r"&(?!#\d+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)")
+PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
-TODAY = date.today().isoformat()
+ORG = {
+    "@type": "Organization",
+    "@id": f"{SITE}/#organization",
+    "name": "Arstech",
+    "url": f"{SITE}/",
+    "email": "info@arstech.my.id",
+    "slogan": "Built to Innovate.",
+    "sameAs": ["https://www.instagram.com/arstechid/"],
+    "areaServed": {"@type": "Country", "name": "Indonesia"},
+}
+ORG_REF = {"@id": f"{SITE}/#organization"}
+BLOG = {
+    "@type": "Blog",
+    "@id": f"{SITE}/blog/#blog",
+    "name": "Artikel Arstech",
+    "url": f"{SITE}/blog/",
+    "inLanguage": "id",
+    "publisher": ORG_REF,
+}
+BLOG_REF = {"@id": f"{SITE}/blog/#blog"}
+
+
+@dataclass
+class Article:
+    slug: str
+    path: Path
+    meta: dict
+    body: str
+    published_on: date
+    updated_on: date
+    related: list
+
+    @property
+    def canonical(self):
+        return f"{SITE}/blog/{self.slug}/"
+
+
+def parse_iso(value, where):
+    if not ISO_DATE.fullmatch(value):
+        sys.exit(f"{where}: expected a date as YYYY-MM-DD, got {value!r}")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        sys.exit(f"{where}: not a real calendar date: {value!r}")
+
+
+def jakarta_today(now=None):
+    return (now or datetime.now(JAKARTA)).astimezone(JAKARTA).date()
+
+
+def build_date(check, manifest_as_of):
+    """BUILD_DATE wins. --check without it reuses the manifest's as_of, so a day passing does not fail the check."""
+    raw = os.environ.get("BUILD_DATE", "")
+    if raw:
+        return parse_iso(raw, "BUILD_DATE")
+    if check:
+        if manifest_as_of is None:
+            sys.exit(f"--check needs {MANIFEST} for its as_of date, or BUILD_DATE")
+        return manifest_as_of
+    return jakarta_today()
+
+
+def read_manifest(path):
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        as_of = parse_iso(data["as_of"], path)
+        files = data["files"]
+        if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
+            raise TypeError("files must be a list of paths")
+    except (ValueError, KeyError, TypeError) as err:
+        sys.exit(f"{path}: not a valid manifest ({err})")
+    return {"as_of": as_of, "files": files}
 
 
 def parse_page(text, path):
-    """Split a page into front matter and body."""
+    """Split a page into its front matter (a dict) and its body."""
     if not text.startswith("---\n"):
         sys.exit(f"{path}: missing front matter block")
     try:
@@ -63,21 +162,107 @@ def parse_page(text, path):
         if isinstance(v, list):
             meta[k] = "\n".join(v).strip()
 
-    for required in ("title", "description", "canonical", "jsonld"):
-        if not meta.get(required):
-            sys.exit(f"{path}: front matter is missing '{required}'")
-
     return meta, text[end + 5:].lstrip("\n")
 
 
-def substitute(template, ctx):
-    out = template
-    for k, v in ctx.items():
-        out = out.replace("{{" + k + "}}", v)
-    leftovers = set(re.findall(r"\{\{(\w+)\}\}", out))
-    if leftovers:
-        sys.exit(f"unfilled placeholders: {sorted(leftovers)}")
+def read_schedule(path):
+    """Return the start date and the slugs in order, from src/schedule.txt."""
+    if not path.is_file():
+        sys.exit(f"{path}: missing")
+    start, slugs = None, []
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        where = f"{path}:{number}"
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("start:"):
+            if start is not None:
+                sys.exit(f"{where}: more than one start line")
+            start = parse_iso(line[len("start:"):].strip(), where)
+        elif SLUG.fullmatch(line):
+            if line in slugs:
+                sys.exit(f"{where}: '{line}' is listed twice")
+            slugs.append(line)
+        else:
+            sys.exit(f"{where}: expected 'start: YYYY-MM-DD' or a slug, got {line!r}")
+    if start is None:
+        sys.exit(f"{path}: no 'start: YYYY-MM-DD' line")
+    return start, slugs
+
+
+def schedule_dates(start, slugs):
+    """The nth slug gets the nth Tuesday or Thursday on or after start."""
+    dates, day = [], start
+    while len(dates) < len(slugs):
+        if day.weekday() in SCHEDULE_WEEKDAYS:
+            dates.append(day)
+        day += timedelta(days=1)
+    return dict(zip(slugs, dates))
+
+
+def load_articles(src):
+    start, slugs = read_schedule(src / SCHEDULE)
+    slots = schedule_dates(start, slugs)
+    articles = {}
+    for path in sorted((src / "pages" / "blog").glob("*/index.html")):
+        slug = path.parent.name
+        if not SLUG.fullmatch(slug):
+            sys.exit(f"{path}: the folder name must be a lowercase slug")
+        meta, body = parse_page(path.read_text(encoding="utf-8"), path)
+        unknown = sorted(set(meta) - ARTICLE_KEYS)
+        if unknown:
+            sys.exit(f"{path}: not allowed in an article: {unknown}")
+        for key in ARTICLE_REQUIRED:
+            if not meta.get(key):
+                sys.exit(f"{path}: front matter is missing '{key}'")
+        if ("date" in meta) == (slug in slots):
+            sys.exit(f"{path}: give the date in the front matter or as a slot in {SCHEDULE}, not both, not neither")
+        published_on = parse_iso(meta["date"], path) if "date" in meta else slots[slug]
+        updated_on = parse_iso(meta["updated"], path) if "updated" in meta else published_on
+        if updated_on < published_on:
+            sys.exit(f"{path}: updated is before the publish date")
+        related = [s.strip() for s in meta.get("related", "").split(",") if s.strip()]
+        articles[slug] = Article(slug, path, meta, body, published_on, updated_on, related)
+
+    for slug in slots:
+        if slug not in articles:
+            sys.exit(f"{SCHEDULE}: '{slug}' has no source at src/pages/blog/{slug}/index.html")
+    for article in articles.values():
+        for other in article.related:
+            if other == article.slug or other not in articles:
+                sys.exit(f"{article.path}: related '{other}' must be another existing article")
+    return articles
+
+
+def esc(text):
+    """HTML-escape a front matter value. Entities already in it, like &amp;, are kept as they are."""
+    text = ENTITY_AMP.sub("&amp;", text)
+    return text.replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def json_ld(data):
+    """A "<" becomes \\u003c, so no value can close the script tag early."""
+    return json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+
+
+def substitute(template, ctx, where):
+    missing = set()
+
+    def swap(match):
+        if match.group(1) in ctx:
+            return ctx[match.group(1)]
+        missing.add(match.group(1))
+        return match.group(0)
+
+    out = PLACEHOLDER.sub(swap, template)
+    if missing:
+        sys.exit(f"{where}: unfilled placeholders: {sorted(missing)}")
     return out
+
+
+def fill(body, values):
+    """Fill body placeholders. Unknown ones stay and fail later, in finish_html."""
+    return PLACEHOLDER.sub(lambda m: values.get(m.group(1), m.group(0)), body)
 
 
 def word_count(html):
@@ -86,29 +271,263 @@ def word_count(html):
     return len([w for w in re.split(r"\s+", text) if w.strip()])
 
 
-def main():
-    check = "--check" in sys.argv
-    layout = (SRC / "layout.html").read_text(encoding="utf-8")
-    header = (SRC / "partials" / "header.html").read_text(encoding="utf-8")
-    footer = (SRC / "partials" / "footer.html").read_text(encoding="utf-8")
+def human_date(day):
+    return f"{day.day} {MONTHS_ID[day.month - 1]} {day.year}"
 
-    page_files = sorted(PAGES.rglob("*.html"))
-    if not page_files:
+
+def render_related(article, articles, today):
+    linked = [articles[slug] for slug in article.related if articles[slug].published_on <= today]
+    if not linked:
+        return ""
+    items = "".join(
+        f'<li><a href="../{other.slug}/">{esc(other.meta["card_title"])}</a></li>' for other in linked
+    )
+    return f"<h2>Baca juga</h2><ul>{items}</ul>"
+
+
+def render_card(article):
+    meta = article.meta
+    return (
+        f'    <a class="article-card" href="{article.slug}/">\n'
+        f'      <span class="tag">{esc(meta["tag"])}</span>\n'
+        f'      <h2>{esc(meta["card_title"])}</h2>\n'
+        f'      <p>{esc(meta["card_summary"])}</p>\n'
+        f'      <span class="article-card__more">Baca artikel</span>\n'
+        f'    </a>'
+    )
+
+
+def item_list(listed):
+    return {
+        "@type": "ItemList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": position, "url": article.canonical}
+            for position, article in enumerate(listed, 1)
+        ],
+    }
+
+
+def article_jsonld(article):
+    meta = article.meta
+    graph = [
+        ORG,
+        {
+            "@type": "BlogPosting",
+            "@id": f"{article.canonical}#post",
+            "headline": meta["title"],
+            "description": meta["description"],
+            "image": OG_IMAGE,
+            "inLanguage": meta["lang"],
+            "datePublished": article.published_on.isoformat(),
+            "dateModified": article.updated_on.isoformat(),
+            "author": ORG_REF,
+            "publisher": ORG_REF,
+            "mainEntityOfPage": {"@type": "WebPage", "@id": article.canonical},
+            "isPartOf": BLOG_REF,
+        },
+        BLOG,
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
+                {"@type": "ListItem", "position": 2, "name": "Artikel", "item": f"{SITE}/blog/"},
+                {"@type": "ListItem", "position": 3, "name": meta["title"], "item": article.canonical},
+            ],
+        },
+    ]
+    return json_ld({"@context": "https://schema.org", "@graph": graph})
+
+
+def render_page(templates, base, head, body, where):
+    """Fill the layout. Head values are escaped here; jsonld is already JSON text."""
+    layout, header, footer = templates
+    ctx = {key: esc(value) for key, value in head.items() if key != "jsonld"}
+    ctx.update(
+        jsonld=head["jsonld"],
+        base=base,
+        content=body,
+        header=substitute(header, {"base": base}, where),
+        footer=substitute(footer, {
+            "base": base,
+            "footer_href": esc(head["footer_href"]),
+            "footer_label": esc(head["footer_label"]),
+        }, where),
+    )
+    return substitute(layout, ctx, where)
+
+
+def finish_html(html, section, where):
+    leftover = sorted(set(PLACEHOLDER.findall(html)))
+    if leftover:
+        sys.exit(f"{where}: unfilled placeholders: {leftover}")
+
+    # One h1 per page, always. The spec requires it and a page without one
+    # has no primary heading for a crawler to anchor on.
+    h1s = len(re.findall(r"<h1[\s>]", html))
+    if h1s != 1:
+        sys.exit(f"{where}: built page has {h1s} <h1> elements, expected exactly 1")
+
+    # Mark the current section in the nav, then drop the helper attributes
+    # so the output stays clean.
+    if section:
+        html, n = re.subn(
+            r'<a class="nav-link"([^>]*\sdata-nav="' + re.escape(section) + r'")',
+            r'<a class="nav-link is-active"\1 aria-current="page"',
+            html,
+        )
+        if not n:
+            sys.exit(f"{where}: section '{section}' matches no nav item")
+    return re.sub(r'\s+data-nav="[^"]*"', "", html)
+
+
+def render_article(article, articles, today, templates, base):
+    meta = article.meta
+    # Reading time comes from the real word count, so it can never be a guess.
+    body = fill(article.body, {
+        "tag": esc(meta["tag"]),
+        "date": article.published_on.isoformat(),
+        "date_human": human_date(article.published_on),
+        "reading_time": str(max(1, round(word_count(article.body) / WORDS_PER_MINUTE))),
+        "related": render_related(article, articles, today),
+    })
+    head = {
+        "lang": meta["lang"],
+        "title": meta["title"],
+        "description": meta["description"],
+        "canonical": article.canonical,
+        "robots": DEFAULT_ROBOTS,
+        "og_type": "article",
+        "og_locale": "id_ID",
+        "og_title": meta["title"],
+        "og_description": meta["description"],
+        "og_image": OG_IMAGE,
+        "og_image_alt": DEFAULT_OG_ALT,
+        "footer_href": base + "index.html",
+        "footer_label": "Home",
+        "jsonld": article_jsonld(article),
+    }
+    html = render_page(templates, base, head, body, article.path)
+    return finish_html(html, "blog", article.path)
+
+
+def check_links(outputs, unpublished):
+    """A published page must not link to an article that is not published yet."""
+    for rel, html in outputs.items():
+        for href in re.findall(r'href="([^"]+)"', html):
+            target = href.split("#")[0].split("?")[0]
+            if target.startswith(SITE):
+                target = target[len(SITE):]
+            if not target or "://" in target or target.startswith(("mailto:", "tel:")):
+                continue
+            if target.startswith("/"):
+                path = target.lstrip("/")
+            else:
+                path = posixpath.normpath(posixpath.join(posixpath.dirname(rel), target))
+            found = re.match(r"blog/([a-z0-9-]+)(?:/|$)", path)
+            if found and found.group(1) in unpublished:
+                sys.exit(f"{rel}: links to unpublished article '{found.group(1)}' ({href})")
+
+
+def build_sitemap(entries):
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        "<!--",
+        "  Generated by build.py. Do not edit by hand: edit src/pages/ and rebuild.",
+        "  Only pages that exist are listed. A sitemap full of 404s trains crawlers",
+        "  to distrust the file.",
+        "-->",
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, lastmod, changefreq, priority in sorted(entries, key=lambda e: e[0]):
+        lines += [
+            "  <url>",
+            f"    <loc>{loc}</loc>",
+            f"    <lastmod>{lastmod.isoformat()}</lastmod>",
+            f"    <changefreq>{changefreq}</changefreq>",
+            f"    <priority>{priority}</priority>",
+            "  </url>",
+        ]
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
+
+
+def remove_stale(root, previous, produced):
+    """Delete only blog .html files listed in the previous manifest and not produced now."""
+    if previous is None:
+        return []
+    removed = []
+    for rel in previous["files"]:
+        norm = posixpath.normpath(rel)
+        if norm in produced or not (norm.startswith("blog/") and norm.endswith(".html")):
+            continue
+        path = root / norm
+        if not path.resolve().is_relative_to(root) or not path.is_file():
+            continue
+        path.unlink()
+        if path.parent != root / "blog" and not any(path.parent.iterdir()):
+            path.parent.rmdir()
+        removed.append(norm)
+    return removed
+
+
+def read_or_none(path):
+    return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Build the Arstech static site.")
+    parser.add_argument("--check", action="store_true", help="fail if the committed output differs from src/")
+    parser.add_argument("--due", action="store_true", help="print the URLs of articles dated today and write nothing")
+    parser.add_argument("--root", type=Path, default=ROOT, help="site root: reads src/ and writes there")
+    args = parser.parse_args(argv)
+
+    root = args.root.resolve()
+    src = root / "src"
+    pages_dir = src / "pages"
+    manifest_path = root / MANIFEST
+    previous = read_manifest(manifest_path)
+    today = build_date(args.check, previous["as_of"] if previous else None)
+
+    articles = load_articles(src)
+    if args.due:
+        for article in sorted(articles.values(), key=lambda a: a.slug):
+            if article.published_on == today:
+                print(article.canonical)
+        return
+
+    if not pages_dir.is_dir():
         sys.exit("no pages found in src/pages")
+    templates = tuple(
+        (src / name).read_text(encoding="utf-8")
+        for name in ("layout.html", "partials/header.html", "partials/footer.html")
+    )
 
     # Snapshot the committed output before touching it, so --check can report
     # whether the repository was in sync with src/.
-    out_paths = [ROOT / f.relative_to(PAGES) for f in page_files] + [ROOT / "sitemap.xml"]
-    before = {}
-    if check:
-        for p in out_paths:
-            before[p] = p.read_text(encoding="utf-8") if p.exists() else None
+    candidates = [root / "index.html", root / "sitemap.xml", manifest_path, *(root / "blog").glob("**/*.html")]
+    before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
 
+    listed = sorted(
+        (a for a in articles.values() if a.published_on <= today),
+        key=lambda a: (-a.published_on.toordinal(), a.slug),
+    )
+    unpublished = {a.slug for a in articles.values() if a.published_on > today}
+    newest = max((a.published_on for a in listed), default=None)
+
+    outputs = {}
     sitemap = []
-    written = []
+    for article in listed:
+        outputs[f"blog/{article.slug}/index.html"] = render_article(article, articles, today, templates, "../../")
+        sitemap.append((article.canonical, article.updated_on, "monthly", "0.5"))
 
-    for page_file in page_files:
+    for page_file in sorted(pages_dir.rglob("*.html")):
+        rel = page_file.relative_to(pages_dir)
+        if rel.parts[0] == "blog" and len(rel.parts) == 3 and rel.name == "index.html":
+            continue  # articles are handled above
         meta, body = parse_page(page_file.read_text(encoding="utf-8"), page_file)
+        for key in PAGE_REQUIRED:
+            if not meta.get(key):
+                sys.exit(f"{page_file}: front matter is missing '{key}'")
 
         # A page with no body is always a mistake, never intentional. Without
         # this check an extraction bug ships a blank page that still builds
@@ -120,108 +539,69 @@ def main():
                 f"  The page source probably lost its content."
             )
 
-        rel = page_file.relative_to(PAGES)
-        depth = len(rel.parts) - 1
-        base = "../" * depth
+        base = "../" * (len(rel.parts) - 1)
+        lastmod = parse_iso(meta["lastmod"], page_file)
+        if rel.as_posix() == "blog/index.html":
+            body = fill(body, {"cards": "\n\n".join(render_card(a) for a in listed)})
+            graph = json.loads(meta["jsonld"])
+            graph["@graph"].append(item_list(listed))
+            jsonld = json_ld(graph)
+            if newest and newest > lastmod:
+                lastmod = newest
+        else:
+            json.loads(meta["jsonld"])  # must parse; the text is kept as written
+            jsonld = meta["jsonld"].replace("<", "\\u003c")
 
-        # Fill in the reading time from the real word count, so it can never
-        # be a guess that drifts from the text.
-        if "{{reading_time}}" in body:
-            minutes = max(1, round(word_count(body) / WORDS_PER_MINUTE))
-            body = body.replace("{{reading_time}}", str(minutes))
-
-        ctx = {
-            "base": base,
+        head = {
             "lang": meta.get("lang", "en"),
             "title": meta["title"],
             "description": meta["description"],
             "canonical": meta["canonical"],
-            "robots": meta.get("robots", "index, follow, max-image-preview:large"),
+            "robots": meta.get("robots", DEFAULT_ROBOTS),
             "og_type": meta.get("og_type", "website"),
             "og_locale": meta.get("og_locale", "en_US"),
             "og_title": meta.get("og_title", meta["title"]),
             "og_description": meta.get("og_description", meta["description"]),
             # One shared card by default. A page can point at its own with an
             # og_image front-matter field once it has one.
-            "og_image": meta.get("og_image", f"{SITE}/assets/og-card.png"),
+            "og_image": meta.get("og_image", OG_IMAGE),
             "og_image_alt": meta.get("og_image_alt", DEFAULT_OG_ALT),
-            "jsonld": meta.get("jsonld", ""),
-            "content": body,
-            "header": substitute(header, {"base": base}),
-            "footer": substitute(footer, {
-                "base": base,
-                "footer_href": meta.get("footer_href", base + "index.html"),
-                "footer_label": meta.get("footer_label", "Home"),
-            }),
+            "footer_href": meta.get("footer_href", base + "index.html"),
+            "footer_label": meta.get("footer_label", "Home"),
+            "jsonld": jsonld,
         }
-
-        html = substitute(layout, ctx)
-
-        # One h1 per page, always. The spec requires it and a page without one
-        # has no primary heading for a crawler to anchor on.
-        h1s = len(re.findall(r"<h1[\s>]", html))
-        if h1s != 1:
-            sys.exit(f"{page_file}: built page has {h1s} <h1> elements, expected exactly 1")
-
-        # Mark the current section in the nav, then drop the helper attributes
-        # so the output stays clean.
-        section = meta.get("section")
-        if section:
-            html, n = re.subn(
-                r'<a class="nav-link"([^>]*\sdata-nav="' + re.escape(section) + r'")',
-                r'<a class="nav-link is-active"\1 aria-current="page"',
-                html,
-            )
-            if not n:
-                sys.exit(f"{page_file}: section '{section}' matches no nav item")
-        html = re.sub(r'\s+data-nav="[^"]*"', "", html)
-
-        out_path = ROOT / rel
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(html, encoding="utf-8")
-        written.append(rel.as_posix())
-
+        html = render_page(templates, base, head, body, page_file)
+        rel_out = rel.as_posix()
+        outputs[rel_out] = finish_html(html, meta.get("section"), page_file)
         if meta.get("sitemap", "true").lower() != "false":
-            sitemap.append({
-                "loc": meta["canonical"],
-                "lastmod": meta.get("lastmod", TODAY),
-                "changefreq": meta.get("changefreq", "monthly"),
-                "priority": meta.get("priority", "0.5"),
-            })
+            sitemap.append((meta["canonical"], lastmod, meta.get("changefreq", "monthly"), meta.get("priority", "0.5")))
 
-    sitemap.sort(key=lambda e: e["loc"])
-    lines = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        "<!--",
-        "  Generated by build.py. Do not edit by hand: edit src/pages/ and rebuild.",
-        "  Only pages that exist are listed. A sitemap full of 404s trains crawlers",
-        "  to distrust the file.",
-        "-->",
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ]
-    for e in sitemap:
-        lines += [
-            "  <url>",
-            f"    <loc>{e['loc']}</loc>",
-            f"    <lastmod>{e['lastmod']}</lastmod>",
-            f"    <changefreq>{e['changefreq']}</changefreq>",
-            f"    <priority>{e['priority']}</priority>",
-            "  </url>",
-        ]
-    lines.append("</urlset>")
-    (ROOT / "sitemap.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    check_links(outputs, unpublished)
+    outputs["sitemap.xml"] = build_sitemap(sitemap)
 
-    print(f"built {len(written)} page(s):")
-    for w in written:
-        print(f"  {w}")
+    for rel_out in sorted(outputs):
+        path = root / rel_out
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(outputs[rel_out], encoding="utf-8")
+    removed = remove_stale(root, previous, set(outputs))
+    manifest_path.write_text(
+        json.dumps({"as_of": today.isoformat(), "files": sorted(outputs)}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    print(f"built {len(outputs) - 1} page(s) for {today.isoformat()}:")
+    for rel_out in sorted(outputs):
+        if rel_out != "sitemap.xml":
+            print(f"  {rel_out}")
     print(f"sitemap.xml: {len(sitemap)} url(s)")
+    for rel_out in removed:
+        print(f"removed stale output: {rel_out}")
 
-    if check:
-        drifted = []
-        for p in out_paths:
-            now = p.read_text(encoding="utf-8") if p.exists() else None
-            if before.get(p) != now:
-                drifted.append(p.relative_to(ROOT).as_posix())
+    if args.check:
+        drifted = [
+            rel for rel in sorted(set(before) | set(outputs) | {MANIFEST})
+            if before.get(rel) != read_or_none(root / rel)
+        ]
         if drifted:
             print("\ncommitted output was out of date with src/:")
             for d in drifted:
