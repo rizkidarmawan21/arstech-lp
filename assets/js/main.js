@@ -174,7 +174,7 @@
     var examples = {
       'cap-panel-1': { source: 'Permintaan masuk', input: 'Ringkasan dari tim', app: 'Ruang kerja operasional', view: 'Permintaan tim', rows: ['Kumpulkan ringkasan', 'Tentukan penanggung jawab', 'Cek langkah berikutnya'], result: 'Siap untuk tim Anda', title: 'Satu usaha. Satu ruang kerja.', text: 'Permintaan, penanggung jawab, dan keputusan di satu tempat.', cta: 'Bahas software khusus', type: 'Software khusus' },
       'cap-panel-2': { source: 'Pengetahuan usaha', input: 'Dokumen dan konteksnya', app: 'Ruang kerja berbantuan AI', view: 'Permintaan siap diperiksa', rows: ['Cari konteks relevan', 'Siapkan draf', 'Serahkan ke orang'], result: 'Siap diperiksa manusia', title: 'Lebih sedikit mengulang.', text: 'Pengetahuan usaha jadi draf berguna. Kendali tetap di tim Anda.', cta: 'Bahas sistem AI', type: 'Sistem AI' },
-      'cap-panel-3': { source: 'Pertanyaan pelanggan', input: 'Pengunjung melangkah', app: 'Portal pelanggan', view: 'Dari tertarik ke percakapan', rows: ['Jelaskan tawaran', 'Tangkap pertanyaan', 'Arahkan percakapan'], result: 'Langkah berikutnya jelas', title: 'Kesan pertama lebih baik.', text: 'Tawaran jelas, mudah dipakai, langkah berikutnya gampang.', cta: 'Bahas platform web', type: 'Platform web' },
+      'cap-panel-3': { source: 'Pertanyaan pelanggan', input: 'Pengunjung melangkah', app: 'Portal pelanggan', view: 'Dari tertarik ke percakapan', rows: ['Jelaskan tawaran', 'Catat pertanyaan', 'Arahkan percakapan'], result: 'Langkah berikutnya jelas', title: 'Kesan pertama lebih baik.', text: 'Tawaran jelas, mudah dipakai, langkah berikutnya gampang.', cta: 'Bahas platform web', type: 'Platform web' },
       'cap-panel-4': { source: 'Perubahan di alat Anda', input: 'Satu data berubah', app: 'Operasional terhubung', view: 'Satu perubahan, tujuan tepat', rows: ['Terima data', 'Cocokkan data', 'Sinkron dan catat'], result: 'Alat Anda terhubung', title: 'Alat Anda. Bekerja bersama.', text: 'Satu perubahan sampai ke alat yang tepat, tiap serah terima tercatat.', cta: 'Bahas integrasi', type: 'Integrasi atau otomasi' }
     };
     var preview = document.querySelector('.build-preview');
@@ -467,7 +467,7 @@
     var rules = [
       { id: 'cf-name', message: 'Isi nama Anda.' },
       { id: 'cf-email', message: 'Isi alamat email Anda.', test: function (v) { return EMAIL.test(v); },
-        invalid: 'Isi email yang benar, misalnya nama@usaha.com.' },
+        invalid: 'Isi email yang benar, misalnya nama@contoh.com.' },
       { id: 'cf-message', message: 'Ceritakan apa yang ingin dibuat.',
         invalid: 'Satu atau dua kalimat sudah cukup.', test: function (v) { return v.length >= 12; } },
       { id: 'cf-consent', message: 'Centang persetujuan agar kami bisa membalas.', checkbox: true }
