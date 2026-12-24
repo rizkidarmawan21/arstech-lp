@@ -4,6 +4,7 @@
   "scripts": {
     "build": "python3 build.py",
     "check": "python3 build.py --check",
+    "test:build": "python3 tests/build_test.py",
     "preview": "python3 -m http.server 4173 --bind 127.0.0.1",
     "test": "playwright test"
   },

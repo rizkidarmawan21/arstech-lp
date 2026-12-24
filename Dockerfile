@@ -9,11 +9,20 @@ WORKDIR /site
 COPY build.py ./
 COPY src ./src
 
-# Writes index.html, blog/**, and sitemap.xml into /site.
+# Writes index.html, blog/**, sitemap.xml and build-manifest.json into /site.
 # build.py exits non-zero on an empty page, a missing required field, an
 # unfilled placeholder, or anything other than one <h1> per page, so a broken
 # page fails the image build instead of shipping.
-RUN python3 build.py
+#
+# Which day counts: build.py uses today in Asia/Jakarta unless BUILD_DATE is
+# set. Docker reuses this RUN from its cache when the instruction, the copied
+# files and the ARG value are unchanged. An empty BUILD_DATE does not change
+# that, so a non-forced deploy on a later day can reuse the output of an
+# earlier build. The Coolify app must build with the build cache disabled
+# ("Disable build cache"), see deploy/README.md. Never set BUILD_DATE in
+# Coolify: it fixes the day for every build.
+ARG BUILD_DATE=""
+RUN BUILD_DATE="$BUILD_DATE" python3 build.py
 
 # ---- Stage 2: serve -----------------------------------------------------
 FROM nginx:1.31.9-alpine

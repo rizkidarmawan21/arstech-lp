@@ -1,0 +1,54 @@
+---
+lang: id
+title: Sambungkan Kasir, Stok, dan Toko Online
+description: Cara memetakan data antar aplikasi, memilih sumber utama stok, dan pilihan integrasi dari ekspor file sampai API.
+tag: Integrasi
+card_title: Sambungkan kasir, stok, dan toko online tanpa stok ganda
+card_summary: Tentukan satu sumber angka stok, samakan kode barang, lalu pilih cara sambung yang sepadan.
+related: memilih-aplikasi-kasir-dan-stok, menerima-pesanan-online
+---
+<article class="article">
+
+  <header class="article__head">
+    <div class="article__meta">
+      <span class="tag">Integrasi</span>
+      <time datetime="{{date}}">{{date_human}}</time>
+      <span aria-hidden="true">·</span>
+      <span>{{reading_time}} menit baca</span>
+    </div>
+    <h1 class="article__title">Sambungkan kasir, stok, dan toko online tanpa stok ganda</h1>
+    <p class="article__lead">Barang terakhir terjual di toko, lalu dibeli lagi secara online sepuluh menit kemudian. Itu yang terjadi ketika dua aplikasi memegang angka stoknya masing-masing.</p>
+  </header>
+
+  <div class="prose">
+<h2>Tentukan satu sumber angka</h2>
+<p>Pilih satu aplikasi sebagai pemegang angka stok yang benar. Aplikasi lain membaca dari sana atau mengirim perubahan ke sana. Lakukan hal serupa untuk harga dan data pelanggan.</p>
+
+<h2>Samakan kode barang</h2>
+<p>Setiap barang dan varian butuh kode (SKU) yang sama di semua aplikasi. "Kaos hitam L" di kasir dan "Kaos Polos Black Large" di toko online tidak akan tersambung sendiri. Merapikan kode sering menjadi pekerjaan terbesar, dan bisa Anda mulai tanpa bantuan siapa pun.</p>
+
+<h2>Tiga tingkat penyambungan</h2>
+<ol>
+<li><strong>Ekspor dan impor file.</strong> Dilakukan terjadwal, misalnya tiap tutup toko. Murah, tetapi angka tertinggal sampai impor berikutnya.</li>
+<li><strong>Integrasi bawaan.</strong> Periksa apa saja yang disinkronkan, seberapa sering, dan apakah retur ikut.</li>
+<li><strong>Integrasi lewat API.</strong> Perubahan dikirim otomatis antar sistem. Perlu dibuat, dipantau, dan diperbaiki ketika salah satu penyedia mengubah API-nya.</li>
+</ol>
+
+<h2>Tanyakan perilaku saat gagal</h2>
+<ul>
+<li>Kalau sambungan putus, apakah perubahan antre lalu dikirim ulang?</li>
+<li>Bagaimana mencegah satu pesanan tercatat dua kali saat dikirim ulang?</li>
+<li>Siapa yang mendapat pemberitahuan, dan di mana melihat daftar yang gagal?</li>
+</ul>
+<p>Jawaban atas tiga pertanyaan ini membedakan integrasi yang bisa ditinggal dari yang harus dicek tiap hari. <a href="../../index.html#capabilities">Integrasi sistem</a> yang baik menuliskannya sejak awal.</p>
+
+{{related}}
+  </div>
+
+  <aside class="article__cta">
+    <h2>Data Anda tersebar di beberapa aplikasi?</h2>
+    <p>Sebutkan aplikasinya dan data apa yang sekarang disalin manual.</p>
+    <a class="btn btn--primary btn--md" href="../../index.html#contact">Sebutkan aplikasi Anda</a>
+  </aside>
+
+</article>

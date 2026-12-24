@@ -1,0 +1,19 @@
+# systemd USER unit. Nothing here is installed by the repository: see README.md.
+#
+# NOT SANDBOXED. This host has apparmor_restrict_unprivileged_userns=1, so the
+# namespace directives (ProtectHome, ProtectSystem, ReadOnlyPaths, PrivateTmp,
+# ProtectKernelTunables, ProtectControlGroups) and CapabilityBoundingSet= do not
+# work in a user unit (CapabilityBoundingSet= fails with status 218). The unit
+# runs as admin and can read and write what admin can. Isolation needs a system
+# unit with its own user.
+[Unit]
+Description=Publish Arstech articles whose date has come
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/arstech-publish/env
+ExecStart=/bin/bash %h/agents/arstech-lp/repos/arstech-lp/deploy/publish-due.sh
+TimeoutStartSec=40min
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
