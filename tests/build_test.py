@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -101,6 +102,10 @@ class BuildTest(unittest.TestCase):
         self.root = self.tmp / "site"
         shutil.copytree(REPO, self.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
         blog = self.root / "src" / "pages" / "blog"
+        # The real scheduled articles would have no slot in the fixture schedule below, so drop them from the copy.
+        real_schedule = (REPO / "src" / "schedule.txt").read_text(encoding="utf-8")
+        for slug in re.findall(r"^[a-z0-9-]+$", real_schedule, re.M):
+            shutil.rmtree(blog / slug, ignore_errors=True)
         self.write_source(FUTURE, article_source(FUTURE, "date: 2027-03-02\n"))
         self.write_source(LINKER, article_source(LINKER, "date: 2026-09-19\n", related=FUTURE))
         self.write_source(SCHED_A, article_source(SCHED_A, ""))

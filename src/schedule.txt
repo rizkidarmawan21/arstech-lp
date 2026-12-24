@@ -3,3 +3,11 @@
 # The nth slug below gets the nth Tuesday or Thursday on or after start.
 # Add a slug here only when src/pages/blog/<slug>/index.html exists.
 start: 2027-01-05
+apakah-umkm-perlu-website
+memilih-aplikasi-kasir-dan-stok
+pembukuan-sederhana-umkm
+menerima-pesanan-online
+menghubungkan-kasir-stok-toko-online
+memilih-vendor-aplikasi-kontrak-kode-sumber
+keamanan-data-pelanggan-umkm
+whatsapp-untuk-layanan-pelanggan
