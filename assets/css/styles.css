@@ -480,6 +480,33 @@ p { text-wrap: pretty; }
 .header__cta { display: none; }
 @media (min-width: 900px) { .header__cta { display: inline-flex; } }
 
+/* Language switch: EN | ID. The header one shows from 900px, the menu one always shows inside the drawer. */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lang-switch a,
+.lang-switch [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--muted);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.lang-switch a:hover { color: var(--navy); }
+.lang-switch [aria-current] { color: var(--navy); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.lang-switch__sep { color: var(--border-control); }
+.lang-switch--header { display: none; }
+@media (min-width: 900px) { .lang-switch--header { display: inline-flex; } }
+.lang-switch--menu { align-self: flex-start; }
+
 /* Menu toggle */
 .menu-toggle {
   display: inline-flex;

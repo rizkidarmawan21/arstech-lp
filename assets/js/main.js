@@ -8,6 +8,57 @@
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* UI strings. The page's lang attribute picks the set: en for the English page, id for /id/ and the blog. */
+  var COPY = {
+    en: {
+      menuOpen: 'Open menu',
+      menuClose: 'Close menu',
+      defaultType: 'Custom software',
+      examples: {
+        'cap-panel-1': { source: 'Incoming request', input: 'A brief from your team', app: 'Operations workspace', view: 'Team requests', rows: ['Collect the brief', 'Assign an owner', 'Review the next step'], result: 'Ready for your team', title: 'Your operation. One workspace.', text: 'Requests, owners, and decisions in one shared workspace.', cta: 'Discuss custom software', type: 'Custom software' },
+        'cap-panel-2': { source: 'Company knowledge', input: 'Documents with context', app: 'AI-assisted workspace', view: 'A request, prepared for review', rows: ['Find relevant context', 'Prepare a useful draft', 'Hand over to a person'], result: 'Ready for human review', title: 'Less repetition. More attention.', text: 'Company knowledge becomes useful drafts. Your team stays in control.', cta: 'Discuss AI systems', type: 'AI system' },
+        'cap-panel-3': { source: 'Customer enquiry', input: 'A visitor takes the next step', app: 'Customer portal', view: 'From interest to a conversation', rows: ['Explain the offer', 'Capture the enquiry', 'Route the conversation'], result: 'A clear next step', title: 'A better first impression.', text: 'A clear offer, a useful experience, and an easy next step.', cta: 'Discuss a web platform', type: 'Web platform' },
+        'cap-panel-4': { source: 'An update in your tools', input: 'One record changes', app: 'Connected operations', view: 'One update, the right destinations', rows: ['Receive the event', 'Match the right record', 'Sync and log the result'], result: 'Your tools, connected', title: 'Your tools. Working together.', text: 'One update reaches the right tools, with every handoff logged.', cta: 'Discuss integration', type: 'Integration or automation' }
+      },
+      fields: {
+        name: 'Enter your name.',
+        email: 'Enter your email address.',
+        emailInvalid: 'Enter a valid email address, for example name@company.com.',
+        message: 'Tell us what you need to build.',
+        messageInvalid: 'A sentence or two is enough to get started.',
+        consent: 'Please agree to be contacted so we can reply.'
+      },
+      error: { title: 'Check the highlighted fields', body: 'A few details are missing or need a fix before this can send.' },
+      mail: { name: 'Name: ', email: 'Email: ', company: 'Company: ', type: 'Project type: ', subject: 'Project enquiry: ' },
+      success: { title: 'Your brief is ready to send', body: 'Your email app should open with the details filled in. Review and send the message there. If it did not open, use the link below.' },
+      draft: 'Open email draft'
+    },
+    id: {
+      menuOpen: 'Buka menu',
+      menuClose: 'Tutup menu',
+      defaultType: 'Software khusus',
+      examples: {
+        'cap-panel-1': { source: 'Permintaan masuk', input: 'Ringkasan dari tim', app: 'Ruang kerja operasional', view: 'Permintaan tim', rows: ['Kumpulkan ringkasan', 'Tentukan penanggung jawab', 'Cek langkah berikutnya'], result: 'Siap untuk tim Anda', title: 'Satu usaha. Satu ruang kerja.', text: 'Permintaan, penanggung jawab, dan keputusan di satu tempat.', cta: 'Bahas software khusus', type: 'Software khusus' },
+        'cap-panel-2': { source: 'Pengetahuan usaha', input: 'Dokumen dan konteksnya', app: 'Ruang kerja berbantuan AI', view: 'Permintaan siap diperiksa', rows: ['Cari konteks relevan', 'Siapkan draf', 'Serahkan ke orang'], result: 'Siap diperiksa manusia', title: 'Lebih sedikit mengulang.', text: 'Pengetahuan usaha jadi draf berguna. Kendali tetap di tim Anda.', cta: 'Bahas sistem AI', type: 'Sistem AI' },
+        'cap-panel-3': { source: 'Pertanyaan pelanggan', input: 'Pengunjung melangkah', app: 'Portal pelanggan', view: 'Dari tertarik ke percakapan', rows: ['Jelaskan tawaran', 'Catat pertanyaan', 'Arahkan percakapan'], result: 'Langkah berikutnya jelas', title: 'Kesan pertama lebih baik.', text: 'Tawaran jelas, mudah dipakai, langkah berikutnya gampang.', cta: 'Bahas platform web', type: 'Platform web' },
+        'cap-panel-4': { source: 'Perubahan di alat Anda', input: 'Satu data berubah', app: 'Operasional terhubung', view: 'Satu perubahan, tujuan tepat', rows: ['Terima data', 'Cocokkan data', 'Sinkron dan catat'], result: 'Alat Anda terhubung', title: 'Alat Anda. Bekerja bersama.', text: 'Satu perubahan sampai ke alat yang tepat, tiap serah terima tercatat.', cta: 'Bahas integrasi', type: 'Integrasi atau otomasi' }
+      },
+      fields: {
+        name: 'Isi nama Anda.',
+        email: 'Isi alamat email Anda.',
+        emailInvalid: 'Isi email yang benar, misalnya nama@contoh.com.',
+        message: 'Ceritakan apa yang ingin dibuat.',
+        messageInvalid: 'Satu atau dua kalimat sudah cukup.',
+        consent: 'Centang persetujuan agar kami bisa membalas.'
+      },
+      error: { title: 'Periksa isian yang ditandai', body: 'Ada isian yang kosong atau perlu diperbaiki.' },
+      mail: { name: 'Nama: ', email: 'Email: ', company: 'Nama usaha: ', type: 'Jenis proyek: ', subject: 'Pertanyaan proyek: ' },
+      success: { title: 'Email Anda siap dikirim', body: 'Aplikasi email akan terbuka dengan isian terisi. Periksa lalu kirim dari sana. Kalau tidak terbuka, pakai tautan di bawah.' },
+      draft: 'Buka draf email'
+    }
+  };
+  var copy = COPY[document.documentElement.lang === 'id' ? 'id' : 'en'];
+
   /* ---------------------------------------------------------------------
      Header: solid surface once the page has scrolled
      --------------------------------------------------------------------- */
@@ -40,7 +91,7 @@
     function open() {
       menu.classList.add('is-open');
       toggle.setAttribute('aria-expanded', 'true');
-      toggle.setAttribute('aria-label', 'Close menu');
+      toggle.setAttribute('aria-label', copy.menuClose);
       document.body.style.overflow = 'hidden';
       var first = menu.querySelector('a');
       if (first) first.focus();
@@ -49,7 +100,7 @@
     function close(returnFocus) {
       menu.classList.remove('is-open');
       toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Open menu');
+      toggle.setAttribute('aria-label', copy.menuOpen);
       document.body.style.overflow = '';
       if (returnFocus) toggle.focus();
     }
@@ -171,16 +222,11 @@
     var triggers = Array.prototype.slice.call(document.querySelectorAll('.capability__trigger'));
     if (!triggers.length) return;
 
-    var examples = {
-      'cap-panel-1': { source: 'Incoming request', input: 'A brief from your team', app: 'Operations workspace', view: 'Team requests', rows: ['Collect the brief', 'Assign an owner', 'Review the next step'], result: 'Ready for your team', title: 'Your operation. One workspace.', text: 'Requests, owners, and decisions in one shared workspace.', cta: 'Discuss custom software', type: 'Custom software' },
-      'cap-panel-2': { source: 'Company knowledge', input: 'Documents with context', app: 'AI-assisted workspace', view: 'A request, prepared for review', rows: ['Find relevant context', 'Prepare a useful draft', 'Hand over to a person'], result: 'Ready for human review', title: 'Less repetition. More attention.', text: 'Company knowledge becomes useful drafts. Your team stays in control.', cta: 'Discuss AI systems', type: 'AI system' },
-      'cap-panel-3': { source: 'Customer enquiry', input: 'A visitor takes the next step', app: 'Customer portal', view: 'From interest to a conversation', rows: ['Explain the offer', 'Capture the enquiry', 'Route the conversation'], result: 'A clear next step', title: 'A better first impression.', text: 'A clear offer, a useful experience, and an easy next step.', cta: 'Discuss a web platform', type: 'Web platform' },
-      'cap-panel-4': { source: 'An update in your tools', input: 'One record changes', app: 'Connected operations', view: 'One update, the right destinations', rows: ['Receive the event', 'Match the right record', 'Sync and log the result'], result: 'Your tools, connected', title: 'Your tools. Working together.', text: 'One update reaches the right tools, with every handoff logged.', cta: 'Discuss integration', type: 'Integration or automation' }
-    };
+    var examples = copy.examples;
     var preview = document.querySelector('.build-preview');
     var previewCta = document.getElementById('preview-cta');
     var workbench = document.querySelector('.workbench');
-    var currentType = 'Custom software';
+    var currentType = copy.defaultType;
     var timers = [];
     var previewVisible = false;
     var previewMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -465,12 +511,12 @@
     var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
     var rules = [
-      { id: 'cf-name', message: 'Enter your name.' },
-      { id: 'cf-email', message: 'Enter your email address.', test: function (v) { return EMAIL.test(v); },
-        invalid: 'Enter a valid email address, for example name@company.com.' },
-      { id: 'cf-message', message: 'Tell us what you need to build.',
-        invalid: 'A sentence or two is enough to get started.', test: function (v) { return v.length >= 12; } },
-      { id: 'cf-consent', message: 'Please agree to be contacted so we can reply.', checkbox: true }
+      { id: 'cf-name', message: copy.fields.name },
+      { id: 'cf-email', message: copy.fields.email, test: function (v) { return EMAIL.test(v); },
+        invalid: copy.fields.emailInvalid },
+      { id: 'cf-message', message: copy.fields.message,
+        invalid: copy.fields.messageInvalid, test: function (v) { return v.length >= 12; } },
+      { id: 'cf-consent', message: copy.fields.consent, checkbox: true }
     ];
 
     function fieldOf(input) { return input.closest('.field'); }
@@ -547,8 +593,8 @@
       });
 
       if (firstInvalid) {
-        showStatus('error', 'Check the highlighted fields',
-          'A few details are missing or need a fix before this can send.');
+        showStatus('error', copy.error.title,
+          copy.error.body);
         firstInvalid.focus();
         return;
       }
@@ -561,16 +607,16 @@
       var message = (document.getElementById('cf-message').value || '').trim();
 
       var bodyLines = [
-        'Name: ' + name,
-        'Email: ' + email,
-        company ? 'Company: ' + company : null,
-        'Project type: ' + type,
+        copy.mail.name + name,
+        copy.mail.email + email,
+        company ? copy.mail.company + company : null,
+        copy.mail.type + type,
         '',
         message
       ].filter(Boolean).join('\n');
 
       var href = 'mailto:info@arstech.my.id'
-        + '?subject=' + encodeURIComponent('Project enquiry: ' + type)
+        + '?subject=' + encodeURIComponent(copy.mail.subject + type)
         + '&body=' + encodeURIComponent(bodyLines);
 
       if (submit) {
@@ -585,12 +631,12 @@
 
       // Give the success state a moment to be seen, then hand off to the mail client
       window.setTimeout(function () {
-        showStatus('success', 'Your brief is ready to send',
-          'Your email app should open with the details filled in. Review and send the message there. If it did not open, use the link below.');
+        showStatus('success', copy.success.title,
+          copy.success.body);
         window.location.href = href;
         var draft = document.createElement('a');
         draft.href = href;
-        draft.textContent = 'Open email draft';
+        draft.textContent = copy.draft;
         draft.className = 'email-draft';
         status.appendChild(draft);
         if (submit) {

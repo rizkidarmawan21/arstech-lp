@@ -45,10 +45,19 @@ MANIFEST = "build-manifest.json"
 SCHEDULE = "schedule.txt"
 OG_IMAGE = f"{SITE}/assets/og-card.png"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
-DEFAULT_OG_ALT = (
-    "Arstech: we build digital systems that move businesses forward. "
-    "A diagram of connected systems around the Arstech core."
-)
+LANGS = ("en", "id")
+# Pages are English at / and Indonesian at /id/. Blog articles are Indonesian.
+DEFAULT_OG_ALT = {
+    "en": (
+        "Arstech: we build digital systems that move businesses forward. "
+        "A diagram of connected systems around the Arstech core."
+    ),
+    "id": (
+        "Arstech: kami membangun sistem digital yang menggerakkan usaha. "
+        "Diagram sistem yang saling terhubung di sekitar inti Arstech."
+    ),
+}
+SKIP_LABEL = {"en": "Skip to content", "id": "Langsung ke isi"}
 MONTHS_ID = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
     "Agustus", "September", "Oktober", "November", "Desember",
@@ -364,7 +373,7 @@ def article_jsonld(article):
         {
             "@type": "BreadcrumbList",
             "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
+                {"@type": "ListItem", "position": 1, "name": "Beranda", "item": f"{SITE}/id/"},
                 {"@type": "ListItem", "position": 2, "name": "Artikel", "item": f"{SITE}/blog/"},
                 {"@type": "ListItem", "position": 3, "name": meta["title"], "item": article.canonical},
             ],
@@ -373,12 +382,30 @@ def article_jsonld(article):
     return json_ld({"@context": "https://schema.org", "@graph": graph})
 
 
+def check_lang(lang, where):
+    if lang not in LANGS:
+        sys.exit(f"{where}: lang must be one of {', '.join(LANGS)}, not '{lang}'")
+
+
+def alternates_html(spec, where):
+    """Front matter alternates, for example 'en=URL id=URL x-default=URL', become hreflang links."""
+    links = []
+    for pair in spec.split():
+        code, sep, href = pair.partition("=")
+        if not sep or code not in (*LANGS, "x-default") or not href.startswith(SITE + "/"):
+            sys.exit(f"{where}: alternates must be code=URL pairs under {SITE}/")
+        links.append(f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">')
+    return "\n".join(links)
+
+
 def render_page(templates, base, head, body, where):
-    """Fill the layout. Head values are escaped here; jsonld is already JSON text."""
-    layout, header, footer = templates
-    ctx = {key: esc(value) for key, value in head.items() if key != "jsonld"}
+    """Fill the layout. Head values are escaped here; jsonld and alternates are already HTML or JSON text."""
+    lang = head["lang"]
+    layout, header, footer = templates[lang]
+    ctx = {key: esc(value) for key, value in head.items() if key not in ("jsonld", "alternates")}
     ctx.update(
         jsonld=head["jsonld"],
+        alternates=head["alternates"],
         base=base,
         content=body,
         header=substitute(header, {"base": base}, where),
@@ -417,6 +444,7 @@ def finish_html(html, section, where):
 
 def render_article(article, articles, today, templates, base):
     meta = article.meta
+    check_lang(meta["lang"], article.path)
     # Reading time comes from the real word count, so it can never be a guess.
     body = fill(article.body, {
         "tag": esc(meta["tag"]),
@@ -436,9 +464,11 @@ def render_article(article, articles, today, templates, base):
         "og_title": meta["title"],
         "og_description": meta["description"],
         "og_image": OG_IMAGE,
-        "og_image_alt": DEFAULT_OG_ALT,
-        "footer_href": base + "index.html",
-        "footer_label": "Home",
+        "og_image_alt": DEFAULT_OG_ALT["id"],
+        "alternates": "",
+        "skip_label": SKIP_LABEL["id"],
+        "footer_href": base + "id/",
+        "footer_label": "Beranda",
         "jsonld": article_jsonld(article),
     }
     html = render_page(templates, base, head, body, article.path)
@@ -532,14 +562,19 @@ def main(argv=None):
 
     if not pages_dir.is_dir():
         sys.exit("no pages found in src/pages")
-    templates = tuple(
-        (src / name).read_text(encoding="utf-8")
-        for name in ("layout.html", "partials/header.html", "partials/footer.html")
-    )
+    layout = (src / "layout.html").read_text(encoding="utf-8")
+    templates = {
+        lang: (
+            layout,
+            (src / "partials" / lang / "header.html").read_text(encoding="utf-8"),
+            (src / "partials" / lang / "footer.html").read_text(encoding="utf-8"),
+        )
+        for lang in LANGS
+    }
 
     # Snapshot the committed output before touching it, so --check can report
     # whether the repository was in sync with src/.
-    candidates = [root / "index.html", root / "sitemap.xml", manifest_path, *(root / "blog").glob("**/*.html")]
+    candidates = [root / "index.html", root / "id" / "index.html", root / "sitemap.xml", manifest_path, *(root / "blog").glob("**/*.html")]
     before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
 
     listed = sorted(
@@ -575,6 +610,8 @@ def main(argv=None):
             )
 
         base = "../" * (len(rel.parts) - 1)
+        lang = meta.get("lang", "en")
+        check_lang(lang, page_file)
         lastmod = parse_iso(meta["lastmod"], page_file)
         if rel.as_posix() == "blog/index.html":
             body = fill(body, {"cards": "\n\n".join(render_card(a) for a in listed)})
@@ -588,7 +625,7 @@ def main(argv=None):
             jsonld = meta["jsonld"].replace("<", "\\u003c")
 
         head = {
-            "lang": meta.get("lang", "en"),
+            "lang": lang,
             "title": meta["title"],
             "description": meta["description"],
             "canonical": meta["canonical"],
@@ -600,9 +637,11 @@ def main(argv=None):
             # One shared card by default. A page can point at its own with an
             # og_image front-matter field once it has one.
             "og_image": meta.get("og_image", OG_IMAGE),
-            "og_image_alt": meta.get("og_image_alt", DEFAULT_OG_ALT),
-            "footer_href": meta.get("footer_href", base + "index.html"),
-            "footer_label": meta.get("footer_label", "Home"),
+            "og_image_alt": meta.get("og_image_alt", DEFAULT_OG_ALT[lang]),
+            "alternates": alternates_html(meta.get("alternates", ""), page_file),
+            "skip_label": SKIP_LABEL[lang],
+            "footer_href": meta.get("footer_href", base + ("id/" if lang == "id" else "index.html")),
+            "footer_label": meta.get("footer_label", "Beranda" if lang == "id" else "Home"),
             "jsonld": jsonld,
         }
         html = render_page(templates, base, head, body, page_file)
