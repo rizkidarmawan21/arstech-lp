@@ -18,6 +18,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://arstech.my.id/blog/apakah-umkm-perlu-website/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://arstech.my.id/blog/berapa-biaya-pembuatan-software-custom/</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
@@ -26,6 +32,12 @@
   <url>
     <loc>https://arstech.my.id/blog/erp-siap-pakai-vs-software-custom/</loc>
     <lastmod>2026-09-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://arstech.my.id/blog/memilih-aplikasi-kasir-dan-stok/</loc>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
