@@ -34,6 +34,7 @@ COPY --from=build /site/index.html /usr/share/nginx/html/
 COPY --from=build /site/id /usr/share/nginx/html/id
 COPY --from=build /site/sitemap.xml /usr/share/nginx/html/
 COPY --from=build /site/blog /usr/share/nginx/html/blog
+COPY --from=build /site/work /usr/share/nginx/html/work
 
 # Static, not generated
 COPY robots.txt /usr/share/nginx/html/
