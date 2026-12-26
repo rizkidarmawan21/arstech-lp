@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -261,7 +262,7 @@ class BuildTest(unittest.TestCase):
         self.build("2027-03-03")
         self.assertEqual(first, self.sitemap())
         self.assertNotIn("2027-03-03", first)
-        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-24</lastmod>", first)
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-26</lastmod>", first)
         self.assertIn(f"<loc>{SITE}/blog/{LINKER}/</loc>\n    <lastmod>2026-09-19</lastmod>", first)
 
     def test_json_ld_parses(self):
@@ -292,8 +293,8 @@ class BuildTest(unittest.TestCase):
             self.assertIn(f'<link rel="alternate" hreflang="id" href="{SITE}/id/">', html)
             self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{SITE}/">', html)
             self.assertIn(f'<meta property="og:url" content="{canonical}">', html)
-        self.assertIn(f"<loc>{SITE}/id/</loc>\n    <lastmod>2026-12-24</lastmod>", self.sitemap())
-        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-24</lastmod>", self.sitemap())
+        self.assertIn(f"<loc>{SITE}/id/</loc>\n    <lastmod>2026-12-26</lastmod>", self.sitemap())
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-26</lastmod>", self.sitemap())
 
     def test_articles_are_indonesian_and_point_home_to_id(self):
         self.build("2027-03-02")
@@ -402,6 +403,144 @@ esac
 echo "curl GET" >> "$STUB_LOG"
 if [ "${STUB_LIVE:-0}" = 1 ] || [ -f "$STUB_POSTED" ]; then printf 200; else printf 404; fi
 """
+
+
+class RedesignPagesTest(unittest.TestCase):
+    """The four redesigned pages and the shared parts, built from the real sources on 2026-12-26."""
+
+    HOME_PAGES = ("index.html", "id/index.html")
+    WORK_PAGES = ("work/index.html", "id/karya/index.html")
+    PAGES = HOME_PAGES + WORK_PAGES
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="arstech-redesign-test-"))
+        cls.root = cls.tmp / "site"
+        shutil.copytree(REPO, cls.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
+        proc = run_build(cls.root, "2026-12-26")
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def read(self, rel):
+        return (self.root / rel).read_text(encoding="utf-8")
+
+    def test_pages_have_language_canonical_and_one_h1(self):
+        expected = (
+            ("index.html", "en", f"{SITE}/"),
+            ("id/index.html", "id", f"{SITE}/id/"),
+            ("work/index.html", "en", f"{SITE}/work/"),
+            ("id/karya/index.html", "id", f"{SITE}/id/karya/"),
+        )
+        for rel, lang, canonical in expected:
+            with self.subTest(rel):
+                html = self.read(rel)
+                self.assertIn(f'<html lang="{lang}"', html)
+                self.assertIn(f'<link rel="canonical" href="{canonical}">', html)
+                self.assertEqual(len(re.findall(r"<h1[\s>]", html)), 1)
+
+    def test_home_titles_state_the_new_position(self):
+        self.assertIn("<title>Arstech | A digital partner for your business</title>", self.read("index.html"))
+        self.assertIn("<title>Arstech | Partner digital untuk usaha Anda</title>", self.read("id/index.html"))
+        self.assertIn(f'<meta property="og:image" content="{SITE}/assets/og-card.png?v=redesign-20261226">',
+                      self.read("index.html"))
+
+    def test_jsonld_parses_on_every_redesigned_page(self):
+        for rel in self.PAGES:
+            with self.subTest(rel):
+                blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.read(rel), re.S)
+                self.assertEqual(len(blocks), 1)
+                json.loads(blocks[0])
+
+    def test_removed_content_and_placeholders_are_gone(self):
+        banned = [
+            "_blob", ".dc.html", "wa.me", "data-picture-slot", 'class="fill"', "{{ true }}", 'id="voices"',
+            "Client quote", "Kutipan klien", "[Client", "[Nama", "[WhatsApp", "[nomor", "62812345678",
+            "prism.arstech.my.id", 'class="contact__channel"><span>WhatsApp',
+        ]
+        for rel, path in site_files(self.root):
+            if not rel.endswith(".html"):
+                continue
+            html = path.read_text(encoding="utf-8")
+            for needle in banned:
+                with self.subTest(rel=rel, needle=needle):
+                    self.assertNotIn(needle, html)
+
+    def test_no_bracketed_placeholder_text_on_redesigned_pages(self):
+        for rel in self.PAGES:
+            with self.subTest(rel):
+                body = re.sub(r"<script\b.*?</script>", "", self.read(rel), flags=re.S)
+                self.assertIsNone(re.search(r"\[[A-Za-z][^\]\n]{0,120}\]", body))
+
+    def test_work_pages_link_to_home_sections_and_switch_language(self):
+        en = self.read("work/index.html")
+        self.assertIn('<a class="nav-link is-active" href="../work/" aria-current="page">Work</a>', en)
+        self.assertIn('href="../#services"', en)
+        self.assertIn('<a class="btn btn--primary btn--lg" href="/#contact"', en)
+        self.assertIn('<a href="../id/karya/" lang="id" hreflang="id">ID</a>', en)
+        idn = self.read("id/karya/index.html")
+        self.assertIn('href="../../id/#services"', idn)
+        self.assertIn('<a class="btn btn--primary btn--lg" href="/id/#contact"', idn)
+        self.assertIn('<a href="../../work/" lang="en" hreflang="en">EN</a>', idn)
+        home = self.read("index.html")
+        self.assertIn('href="#services"', home)
+        self.assertIn('<a class="nav-link" href="work/">Work</a>', home)
+
+    def test_jurnalin_card_has_no_picture_and_keeps_its_place(self):
+        html = self.read("work/index.html")
+        self.assertIn("<h3>Jurnalin</h3>", html)
+        self.assertIn('<div class="work__frame work__frame--none" aria-hidden="true"></div>', html)
+        self.assertNotIn("Jurnalin image", html)
+
+    def test_images_have_size_and_lazy_loading_below_the_fold(self):
+        for rel in self.PAGES:
+            images = re.findall(r"<img [^>]*>", self.read(rel))
+            with self.subTest(rel):
+                self.assertTrue(images)
+                for tag in images:
+                    src = re.search(r'src="([^"]+)"', tag).group(1)
+                    self.assertRegex(src, r"^(?:/|(?:\.\./)*)assets/img/[a-z0-9-]+\.jpg$")
+                    self.assertRegex(tag, r'width="\d+" height="\d+"')
+                    target = self.root / src.lstrip("/") if src.startswith("/") else self.root / Path(rel).parent / src
+                    self.assertTrue(target.resolve().is_file(), src)
+                if rel in self.HOME_PAGES:
+                    self.assertTrue(all('loading="lazy"' in tag for tag in images))
+                else:
+                    self.assertNotIn('loading="lazy"', images[0])
+                    self.assertTrue(all('loading="lazy"' in tag for tag in images[1:]))
+
+    def test_assets_are_versioned_and_loaded_per_page(self):
+        for rel in self.PAGES + ("blog/index.html",):
+            html = self.read(rel)
+            with self.subTest(rel):
+                for href in re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) + re.findall(r'<script src="([^"]+)"', html):
+                    if "assets/" in href:
+                        self.assertIn("?v=", href)
+                self.assertIn("assets/js/start.js?v=", html)
+        for rel in self.HOME_PAGES:
+            self.assertIn("assets/js/scenes.js?v=", self.read(rel))
+            self.assertIn("assets/css/new.css?v=", self.read(rel))
+        for rel in self.WORK_PAGES + ("blog/index.html",):
+            self.assertNotIn("scenes.js", self.read(rel))
+
+    def test_sitemap_lists_work_pages_with_hreflang(self):
+        sitemap = self.read("sitemap.xml")
+        self.assertIn(f"<loc>{SITE}/work/</loc>", sitemap)
+        self.assertIn(f"<loc>{SITE}/id/karya/</loc>", sitemap)
+        self.assertIn(f'<xhtml:link rel="alternate" hreflang="id" href="{SITE}/id/karya/"/>', sitemap)
+        self.assertIn(f'<xhtml:link rel="alternate" hreflang="en" href="{SITE}/work/"/>', sitemap)
+
+    def test_check_flags_an_edited_output(self):
+        copy = self.tmp / "probe"
+        shutil.copytree(self.root, copy)
+        (copy / "work" / "index.html").write_text(
+            (copy / "work" / "index.html").read_text(encoding="utf-8") + "<!-- probe -->\n", encoding="utf-8")
+        proc = run_build(copy, "2026-12-26", args=("--check",))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("work/index.html", proc.stdout)
+        shutil.rmtree(copy)
 
 
 class PublishDueTest(unittest.TestCase):
