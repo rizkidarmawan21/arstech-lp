@@ -25,7 +25,7 @@ npm run test:build
 npm run check
 ```
 
-Playwright starts a local server when one is not already running. Tests cover five viewport widths, volumetric icon geometry, accessible ASCII sculptures, animation pausing and resuming, mobile navigation, service selection, sticky previews and scroll activation in both directions, contact validation and draft contents, automatic illustration loops, reduced motion, JavaScript-disabled fallbacks, and nested article assets.
+Playwright starts a local server when one is not already running. `tests/landing.spec.cjs` and `tests/landing-id.spec.cjs` cover the English and Indonesian home pages at five viewport widths: services and their illustrations, the working-method tabs, the contact draft, the mobile menu, the ASCII orbit, reduced motion, JavaScript-disabled fallbacks and the language switch. `tests/pages.spec.cjs` covers the work pages, the blog list and an article: no sideways scroll, no errors or failed requests. `tests/ascii-geometry.spec.cjs` checks the orbit icons. `tests/build_test.py` covers the publish-date rule, stale output, links, JSON-LD and the redesigned pages.
 
 ## Redesign
 
