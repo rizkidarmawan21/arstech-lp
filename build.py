@@ -43,7 +43,7 @@ WORDS_PER_MINUTE = 200
 SCHEDULE_WEEKDAYS = (1, 3)  # Tuesday, Thursday
 MANIFEST = "build-manifest.json"
 SCHEDULE = "schedule.txt"
-OG_IMAGE = f"{SITE}/assets/og-card.png"
+OG_IMAGE = f"{SITE}/assets/og-card.png?v=redesign-20261226"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 LANGS = ("en", "id")
 HOME_PAGES = ("index.html", "id/index.html")
@@ -51,12 +51,12 @@ OUTPUT_DIRS = ("id", "work", "blog")  # generated pages live here, next to the r
 # Pages are English at / and Indonesian at /id/. Blog articles are Indonesian.
 DEFAULT_OG_ALT = {
     "en": (
-        "Arstech: we build digital systems that move businesses forward. "
-        "A diagram of connected systems around the Arstech core."
+        "Arstech: a digital partner that finds the problem first, then solves it. "
+        "Navy social card with the Arstech name."
     ),
     "id": (
-        "Arstech: kami membangun sistem digital yang menggerakkan usaha. "
-        "Diagram sistem yang saling terhubung di sekitar inti Arstech."
+        "Arstech: partner digital yang menemukan masalah lebih dulu, lalu menyelesaikannya. "
+        "Kartu sosial biru tua dengan nama Arstech."
     ),
 }
 SKIP_LABEL = {"en": "Skip to content", "id": "Langsung ke isi"}
