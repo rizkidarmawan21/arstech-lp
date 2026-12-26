@@ -14,12 +14,16 @@ function watch(page) {
   return problems;
 }
 
-// Scrolls the whole page once so lazy images load before the layout is measured.
+// Scrolls the whole page once and brings every lazy image into view, so the images load before the layout is measured.
 async function loadEverything(page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += 400) {
       window.scrollTo(0, y);
       await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    for (const img of document.images) {
+      img.scrollIntoView({ block: 'center' });
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
     window.scrollTo(0, 0);
   });
