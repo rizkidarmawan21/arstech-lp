@@ -96,6 +96,8 @@
 .after li::before { content: counter(after); font-weight: 700; color: #91c3ff; }
 #contact .field__help, #contact .contact-form__hint { font-size: .84rem; }
 #contact .contact-form__hint { max-width: 34ch; }
+/* No JavaScript: the form would send its fields as a GET query (Enter in a field submits even with the button hidden), so the whole form is hidden. The noscript note names the mail address. */
+.no-js #contact-form { display: none; }
 
 @media (max-width: 1100px) { .flow__panel { gap: 48px; } }
 @media (max-width: 899px) {

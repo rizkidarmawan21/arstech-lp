@@ -18,18 +18,24 @@
   // so it stops short of the section. Section links jump straight there instead, below the fixed header.
   function jumpTo(hash) {
     var target = hash && sectionFor(hash);
-    if (!target) return false;
+    if (!target) return null;
     var header = document.querySelector('.header');
     var offset = (header ? header.getBoundingClientRect().height : 0) + 16;
     window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'instant' });
-    return true;
+    return target;
   }
 
+  // The click moves focus to the section too, so a skip link leaves the keyboard inside the section it skipped to.
   document.addEventListener('click', function (event) {
     var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
-    if (!link || !link.hash || !jumpTo(link.hash)) return;
+    // Modified and non-primary clicks keep the browser's own behaviour: a new tab or window.
+    if (!link || !link.hash || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var target = jumpTo(link.hash);
+    if (!target) return;
     event.preventDefault();
     history.pushState(null, '', link.hash);
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
   });
 
   // A link from another page (/#contact) lands on the section once the page has settled. Until then the

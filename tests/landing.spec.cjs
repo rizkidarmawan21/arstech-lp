@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { watch, loadEverything, layoutFacts } = require('./support.cjs');
 
-for (const width of [360, 390, 768, 1366, 1440]) {
+for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const problems = watch(page);
@@ -164,6 +164,83 @@ test('reduced motion and JavaScript-disabled fallbacks keep content accessible',
   await expect(fallback.locator('.ascii-art--hero .ascii-art__fallback')).toContainText(/[#%*]/);
   await expect(fallback.locator('a[href="mailto:info@arstech.my.id"]').first()).toBeVisible();
   await noJs.close();
+});
+
+test('skip link moves focus into the section it skips to', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip-link')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+  await expect(page.locator('#main')).toBeFocused();
+});
+
+test('section links keep the browser behaviour for modified and non-primary clicks', async ({ page }) => {
+  await page.goto('/');
+  const prevented = await page.locator('a[href="#services"]').first().evaluate(el => {
+    const click = init => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
+      el.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    return [click({}), click({ ctrlKey: true }), click({ metaKey: true }), click({ shiftKey: true }), click({ altKey: true }), click({ button: 1 })];
+  });
+  expect(prevented).toEqual([true, false, false, false, false, false]);
+});
+
+test('sticky service preview follows the scroll and the services stay selectable', async ({ page }) => {
+  for (const viewport of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const preview = page.locator('.build-preview');
+    const head = page.locator('.capabilities-layout__head');
+    for (const id of [1, 2, 3, 4, 5, 3, 2, 1]) {
+      await page.evaluate(id => {
+        const header = document.querySelector('.header').getBoundingClientRect().bottom;
+        const target = document.querySelector(`#cap-trigger-${id}`).getBoundingClientRect().top + scrollY;
+        window.scrollTo({ top: target - header - 16, behavior: 'instant' });
+      }, id);
+      await expect(page.locator(`#cap-trigger-${id}`)).toHaveAttribute('aria-expanded', 'true');
+      await expect(preview).toHaveAttribute('data-preview', String(id));
+      await expect(page.locator('.capability.is-open')).toHaveCount(id);
+      await expect(page.locator('.capability.is-current')).toHaveCount(1);
+      const box = await head.boundingBox();
+      expect(box.y + box.height).toBeLessThan(viewport.height);
+    }
+    const firstHeight = await page.locator('.capability').first().evaluate(el => el.getBoundingClientRect().height);
+    await page.mouse.wheel(0, firstHeight);
+    await expect(preview).toHaveAttribute('data-preview', '2');
+    await page.mouse.wheel(0, -firstHeight);
+    await expect(preview).toHaveAttribute('data-preview', '1');
+  }
+});
+
+test('mobile preview stays compact and services remain manually selectable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#cap-trigger-2').click();
+  await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '2');
+  const box = await page.locator('.capabilities-layout__head').boundingBox();
+  expect(box.height).toBeLessThan(640);
+  await page.locator('#cap-trigger-4').scrollIntoViewIfNeeded();
+  await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '2');
+  await page.locator('#cap-trigger-4').click();
+  await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '4');
+});
+
+test('without JavaScript the contact forms are hidden and name the mail address', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  for (const path of ['/', '/id/']) {
+    await page.goto(path);
+    await expect(page.locator('#contact-form')).toBeHidden();
+    await expect(page.locator('#cf-submit')).toBeHidden();
+    await expect(page.locator('.contact > noscript a[href="mailto:info@arstech.my.id"]')).toBeVisible();
+  }
+  await context.close();
 });
 
 test('language switch: desktop and mobile point to the Indonesian home, English is current', async ({ page }) => {
