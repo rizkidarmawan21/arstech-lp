@@ -254,7 +254,7 @@ h2 { letter-spacing: -.055em; line-height: 1.08; font-weight: 800; }
   .diagram__hub { transform: translate(-50%, -50%) rotate(-10deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 300ms var(--ease-out); }
   .js .diagram.is-assembled .diagram__hub { animation-fill-mode: backwards; }
   @supports (animation-timeline: view()) {
-    @media (min-width: 900px) {
+    @media (min-width: 900px) and (max-height: 2200px) {
       .hero__visual { animation: visual-depth linear both; animation-timeline: view(); animation-range: exit 0% exit 90%; }
       @keyframes visual-depth { to { transform: translateY(60px) rotate(3deg); } }
     }

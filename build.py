@@ -46,6 +46,7 @@ SCHEDULE = "schedule.txt"
 OG_IMAGE = f"{SITE}/assets/og-card.png"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 LANGS = ("en", "id")
+HOME_PAGES = ("index.html", "id/index.html")
 # Pages are English at / and Indonesian at /id/. Blog articles are Indonesian.
 DEFAULT_OG_ALT = {
     "en": (
@@ -71,6 +72,7 @@ ENTITY_AMP = re.compile(r"&(?!#\d+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)")
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 MAX_INPUT_BYTES = 1024 * 1024
 
+ASSET_PATH = re.compile(r"[a-z0-9/._-]+(\?v=[a-z0-9._-]+)?")
 ORG = {
     "@type": "Organization",
     "@id": f"{SITE}/#organization",
@@ -398,19 +400,48 @@ def alternates_html(spec, where):
     return "\n".join(links)
 
 
+def asset_tags(names, base, where, kind):
+    """Front matter styles and scripts: space-separated paths under assets/, with an optional ?v= value."""
+    tags = []
+    for name in names.split():
+        if not ASSET_PATH.fullmatch(name) or ".." in name:
+            sys.exit(f"{where}: {kind} must be paths under assets/, not '{name}'")
+        if kind == "styles":
+            tags.append(f'<link rel="stylesheet" href="{base}assets/{name}">')
+        else:
+            tags.append(f'<script src="{base}assets/{name}"></script>')
+    return "\n".join(tags)
+
+
+def switch_links(alternates, base):
+    """Where the language switch goes: the same page in the other language, from the alternates.
+    A page without an alternate (an article) goes to the home page of the other language."""
+    targets = {"en": base or "./", "id": base + "id/"}
+    for pair in alternates.split():
+        code, sep, href = pair.partition("=")
+        if code in targets and sep and href.startswith(SITE + "/"):
+            path = href[len(SITE) + 1:]
+            targets[code] = base + path if base + path else "./"
+    return targets
+
+
 def render_page(templates, base, head, body, where):
-    """Fill the layout. Head values are escaped here; jsonld and alternates are already HTML or JSON text."""
+    """Fill the layout. Head values are escaped here; jsonld, alternates, styles and scripts are already HTML or JSON text."""
     lang = head["lang"]
     layout, header, footer = templates[lang]
-    ctx = {key: esc(value) for key, value in head.items() if key not in ("jsonld", "alternates")}
+    ctx = {key: esc(value) for key, value in head.items() if key not in ("jsonld", "alternates", "styles", "scripts")}
+    nav = {"base": base, "home": head["home"], "lang_home": head["lang_home"],
+           "switch_en": head["switch_en"], "switch_id": head["switch_id"]}
     ctx.update(
         jsonld=head["jsonld"],
         alternates=head["alternates"],
+        styles=head["styles"],
+        scripts=head["scripts"],
         base=base,
         content=body,
-        header=substitute(header, {"base": base}, where),
+        header=substitute(header, nav, where),
         footer=substitute(footer, {
-            "base": base,
+            **nav,
             "footer_href": esc(head["footer_href"]),
             "footer_label": esc(head["footer_label"]),
         }, where),
@@ -469,6 +500,12 @@ def render_article(article, articles, today, templates, base):
         "skip_label": SKIP_LABEL["id"],
         "footer_href": base + "id/",
         "footer_label": "Beranda",
+        "home": base + "id/",
+        "lang_home": base + "id/",
+        "switch_en": switch_links("", base)["en"],
+        "switch_id": base + "id/",
+        "styles": "",
+        "scripts": "",
         "jsonld": article_jsonld(article),
     }
     html = render_page(templates, base, head, body, article.path)
@@ -612,6 +649,9 @@ def main(argv=None):
         base = "../" * (len(rel.parts) - 1)
         lang = meta.get("lang", "en")
         check_lang(lang, page_file)
+        # Section links point at the home page of the language; on the home page itself they stay in the page.
+        lang_home = (base or "./") if lang == "en" else base + "id/"
+        switch = switch_links(meta.get("alternates", ""), base)
         lastmod = parse_iso(meta["lastmod"], page_file)
         if rel.as_posix() == "blog/index.html":
             body = fill(body, {"cards": "\n\n".join(render_card(a) for a in listed)})
@@ -642,6 +682,12 @@ def main(argv=None):
             "skip_label": SKIP_LABEL[lang],
             "footer_href": meta.get("footer_href", base + ("id/" if lang == "id" else "index.html")),
             "footer_label": meta.get("footer_label", "Beranda" if lang == "id" else "Home"),
+            "home": "" if rel.as_posix() in HOME_PAGES else lang_home,
+            "lang_home": lang_home,
+            "switch_en": switch["en"],
+            "switch_id": switch["id"],
+            "styles": asset_tags(meta.get("styles", ""), base, page_file, "styles"),
+            "scripts": asset_tags(meta.get("scripts", ""), base, page_file, "scripts"),
             "jsonld": jsonld,
         }
         html = render_page(templates, base, head, body, page_file)
