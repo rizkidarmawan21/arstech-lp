@@ -47,6 +47,7 @@ OG_IMAGE = f"{SITE}/assets/og-card.png"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 LANGS = ("en", "id")
 HOME_PAGES = ("index.html", "id/index.html")
+OUTPUT_DIRS = ("id", "work", "blog")  # generated pages live here, next to the root index.html
 # Pages are English at / and Indonesian at /id/. Blog articles are Indonesian.
 DEFAULT_OG_ALT = {
     "en": (
@@ -611,7 +612,12 @@ def main(argv=None):
 
     # Snapshot the committed output before touching it, so --check can report
     # whether the repository was in sync with src/.
-    candidates = [root / "index.html", root / "id" / "index.html", root / "sitemap.xml", manifest_path, *(root / "blog").glob("**/*.html")]
+    # Every generated page, so a page that is new or gone shows up as drift too.
+    generated_dirs = [root / d for d in OUTPUT_DIRS]
+    candidates = [
+        root / "index.html", root / "sitemap.xml", manifest_path,
+        *(p for d in generated_dirs if d.is_dir() for p in d.rglob("*.html")),
+    ]
     before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
 
     listed = sorted(
