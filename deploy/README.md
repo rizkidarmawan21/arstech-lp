@@ -2,7 +2,7 @@
 
 ## Hard gate: no push or merge to the live branch yet
 
-Do NOT push this branch, and do NOT merge it into `redesign/arstech-studio`, until the Coolify app uses the
+Do NOT push this branch, and do NOT merge it into `main`, until the Coolify app uses the
 `Dockerfile` pack. Coolify auto deploy is on for the live branch, so a push deploys it. Under the `static` pack Coolify
 serves the whole repository root: `src/`, `build.py`, `deploy/` and `tests/` would become public, and so would the
 source of articles that are not due yet. Order: (1) switch the app to the `Dockerfile` pack, (2) only then push or
@@ -13,7 +13,7 @@ after the decisions listed under "Before you install".
 
 ## What runs
 
-- `publish-due.sh` clones the live branch (default `redesign/arstech-studio`) into a temporary folder. The clone is
+- `publish-due.sh` clones the live branch (default `main`) into a temporary folder. The clone is
   tried 3 times, each under `timeout 300`, with 30 seconds between tries. It then runs `build.py --due --root <clone>`,
   which prints the URL of every article that is due: dated on or before today. If all of them answer 200, the script
   does nothing. Otherwise it asks Coolify for a forced rebuild (`POST /api/v1/deploy?uuid=...&force=true`, no Docker
@@ -89,7 +89,7 @@ systemctl --user list-timers arstech-publish.timer
 Dry run before the first timer run. This only reads the live branch and prints the due URLs:
 
 ```sh
-T="$(mktemp -d)" && git clone --depth 1 --branch redesign/arstech-studio https://github.com/rizkidarmawan21/arstech-lp.git "$T/site" \
+T="$(mktemp -d)" && git clone --depth 1 --branch main https://github.com/rizkidarmawan21/arstech-lp.git "$T/site" \
   && python3 -I ~/agents/arstech-lp/repos/arstech-lp/build.py --due --root "$T/site"; rm -rf -- "${T:?}"
 ```
 
