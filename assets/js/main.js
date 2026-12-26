@@ -3,8 +3,12 @@
    Plain ES2015+, no dependencies. Everything here has a working fallback:
    the page is fully readable with JavaScript disabled.
    ========================================================================== */
-(function () {
+window.startArstechSite = function (lang) {
   'use strict';
+
+  document.documentElement.classList.add('js');
+  /* True when the whole page fits its frame at once, as on the canvas: nothing scrolls, so nothing waits for a scroll. */
+  function wholePageShown() { return document.documentElement.scrollHeight - window.innerHeight < 300; }
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -13,12 +17,12 @@
     en: {
       menuOpen: 'Open menu',
       menuClose: 'Close menu',
-      defaultType: 'Custom software',
+      defaultType: 'Business apps',
       examples: {
-        'cap-panel-1': { source: 'Incoming request', input: 'A brief from your team', app: 'Operations workspace', view: 'Team requests', rows: ['Collect the brief', 'Assign an owner', 'Review the next step'], result: 'Ready for your team', title: 'Your operation. One workspace.', text: 'Requests, owners, and decisions in one shared workspace.', cta: 'Discuss custom software', type: 'Custom software' },
-        'cap-panel-2': { source: 'Company knowledge', input: 'Documents with context', app: 'AI-assisted workspace', view: 'A request, prepared for review', rows: ['Find relevant context', 'Prepare a useful draft', 'Hand over to a person'], result: 'Ready for human review', title: 'Less repetition. More attention.', text: 'Company knowledge becomes useful drafts. Your team stays in control.', cta: 'Discuss AI systems', type: 'AI system' },
-        'cap-panel-3': { source: 'Customer enquiry', input: 'A visitor takes the next step', app: 'Customer portal', view: 'From interest to a conversation', rows: ['Explain the offer', 'Capture the enquiry', 'Route the conversation'], result: 'A clear next step', title: 'A better first impression.', text: 'A clear offer, a useful experience, and an easy next step.', cta: 'Discuss a web platform', type: 'Web platform' },
-        'cap-panel-4': { source: 'An update in your tools', input: 'One record changes', app: 'Connected operations', view: 'One update, the right destinations', rows: ['Receive the event', 'Match the right record', 'Sync and log the result'], result: 'Your tools, connected', title: 'Your tools. Working together.', text: 'One update reaches the right tools, with every handoff logged.', cta: 'Discuss integration', type: 'Integration or automation' }
+        'cap-panel-1': { source: 'Incoming request', input: 'A brief from your team', app: 'Operations workspace', view: 'Team requests', rows: ['Collect the brief', 'Assign an owner', 'Review the next step'], result: 'Ready for your team', title: 'Your operation. One workspace.', text: 'Requests, owners, and decisions in one shared workspace.', cta: 'Discuss custom software', type: 'Business apps' },
+        'cap-panel-2': { source: 'Company knowledge', input: 'Documents with context', app: 'AI-assisted workspace', view: 'A request, prepared for review', rows: ['Find relevant context', 'Prepare a useful draft', 'Hand over to a person'], result: 'Ready for human review', title: 'Less repetition. More attention.', text: 'Company knowledge becomes useful drafts. Your team stays in control.', cta: 'Discuss AI systems', type: 'Automation and AI' },
+        'cap-panel-3': { source: 'Customer enquiry', input: 'A visitor takes the next step', app: 'Customer portal', view: 'From interest to a conversation', rows: ['Explain the offer', 'Capture the enquiry', 'Route the conversation'], result: 'A clear next step', title: 'A better first impression.', text: 'A clear offer, a useful experience, and an easy next step.', cta: 'Discuss a web platform', type: 'Websites' },
+        'cap-panel-4': { source: 'An update in your tools', input: 'One record changes', app: 'Connected operations', view: 'One update, the right destinations', rows: ['Receive the event', 'Match the right record', 'Sync and log the result'], result: 'Your tools, connected', title: 'Your tools. Working together.', text: 'One update reaches the right tools, with every handoff logged.', cta: 'Discuss integration', type: 'System integration' }
       },
       fields: {
         name: 'Enter your name.',
@@ -36,12 +40,12 @@
     id: {
       menuOpen: 'Buka menu',
       menuClose: 'Tutup menu',
-      defaultType: 'Software khusus',
+      defaultType: 'Aplikasi bisnis',
       examples: {
-        'cap-panel-1': { source: 'Permintaan masuk', input: 'Ringkasan dari tim', app: 'Ruang kerja operasional', view: 'Permintaan tim', rows: ['Kumpulkan ringkasan', 'Tentukan penanggung jawab', 'Cek langkah berikutnya'], result: 'Siap untuk tim Anda', title: 'Satu usaha. Satu ruang kerja.', text: 'Permintaan, penanggung jawab, dan keputusan di satu tempat.', cta: 'Bahas software khusus', type: 'Software khusus' },
-        'cap-panel-2': { source: 'Pengetahuan usaha', input: 'Dokumen dan konteksnya', app: 'Ruang kerja berbantuan AI', view: 'Permintaan siap diperiksa', rows: ['Cari konteks relevan', 'Siapkan draf', 'Serahkan ke orang'], result: 'Siap diperiksa manusia', title: 'Lebih sedikit mengulang.', text: 'Pengetahuan usaha jadi draf berguna. Kendali tetap di tim Anda.', cta: 'Bahas sistem AI', type: 'Sistem AI' },
-        'cap-panel-3': { source: 'Pertanyaan pelanggan', input: 'Pengunjung melangkah', app: 'Portal pelanggan', view: 'Dari tertarik ke percakapan', rows: ['Jelaskan tawaran', 'Catat pertanyaan', 'Arahkan percakapan'], result: 'Langkah berikutnya jelas', title: 'Kesan pertama lebih baik.', text: 'Tawaran jelas, mudah dipakai, langkah berikutnya gampang.', cta: 'Bahas platform web', type: 'Platform web' },
-        'cap-panel-4': { source: 'Perubahan di alat Anda', input: 'Satu data berubah', app: 'Operasional terhubung', view: 'Satu perubahan, tujuan tepat', rows: ['Terima data', 'Cocokkan data', 'Sinkron dan catat'], result: 'Alat Anda terhubung', title: 'Alat Anda. Bekerja bersama.', text: 'Satu perubahan sampai ke alat yang tepat, tiap serah terima tercatat.', cta: 'Bahas integrasi', type: 'Integrasi atau otomasi' }
+        'cap-panel-1': { source: 'Permintaan masuk', input: 'Ringkasan dari tim', app: 'Ruang kerja operasional', view: 'Permintaan tim', rows: ['Kumpulkan ringkasan', 'Tentukan penanggung jawab', 'Cek langkah berikutnya'], result: 'Siap untuk tim Anda', title: 'Satu usaha. Satu ruang kerja.', text: 'Permintaan, penanggung jawab, dan keputusan di satu tempat.', cta: 'Bahas software khusus', type: 'Aplikasi bisnis' },
+        'cap-panel-2': { source: 'Pengetahuan usaha', input: 'Dokumen dan konteksnya', app: 'Ruang kerja berbantuan AI', view: 'Permintaan siap diperiksa', rows: ['Cari konteks relevan', 'Siapkan draf', 'Serahkan ke orang'], result: 'Siap diperiksa manusia', title: 'Lebih sedikit mengulang.', text: 'Pengetahuan usaha jadi draf berguna. Kendali tetap di tim Anda.', cta: 'Bahas sistem AI', type: 'Otomasi dan AI' },
+        'cap-panel-3': { source: 'Pertanyaan pelanggan', input: 'Pengunjung melangkah', app: 'Portal pelanggan', view: 'Dari tertarik ke percakapan', rows: ['Jelaskan tawaran', 'Catat pertanyaan', 'Arahkan percakapan'], result: 'Langkah berikutnya jelas', title: 'Kesan pertama lebih baik.', text: 'Tawaran jelas, mudah dipakai, langkah berikutnya gampang.', cta: 'Bahas platform web', type: 'Website' },
+        'cap-panel-4': { source: 'Perubahan di alat Anda', input: 'Satu data berubah', app: 'Operasional terhubung', view: 'Satu perubahan, tujuan tepat', rows: ['Terima data', 'Cocokkan data', 'Sinkron dan catat'], result: 'Alat Anda terhubung', title: 'Alat Anda. Bekerja bersama.', text: 'Satu perubahan sampai ke alat yang tepat, tiap serah terima tercatat.', cta: 'Bahas integrasi', type: 'Integrasi sistem' }
       },
       fields: {
         name: 'Isi nama Anda.',
@@ -57,7 +61,7 @@
       draft: 'Buka draf email'
     }
   };
-  var copy = COPY[document.documentElement.lang === 'id' ? 'id' : 'en'];
+  var copy = COPY[lang === 'id' ? 'id' : 'en'];
 
   /* ---------------------------------------------------------------------
      Header: solid surface once the page has scrolled
@@ -119,7 +123,7 @@
     });
 
     // Close on Escape, return focus to the toggle
-    document.addEventListener('keydown', function (event) {
+    [toggle, menu].forEach(function (el) { el.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && isOpen()) close(true);
       if (event.key === 'Tab' && isOpen()) {
         var controls = [toggle].concat(Array.prototype.slice.call(menu.querySelectorAll('a, button')));
@@ -128,7 +132,7 @@
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
-    });
+    }); });
 
     // Close on a click outside the drawer and the toggle
     document.addEventListener('click', function (event) {
@@ -153,7 +157,7 @@
     var items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
     if (!items.length) return;
 
-    if (reduceMotion || !('IntersectionObserver' in window)) {
+    if (reduceMotion || wholePageShown() || !('IntersectionObserver' in window)) {
       items.forEach(function (el) { el.classList.add('is-visible'); });
       return;
     }
@@ -181,10 +185,8 @@
     links.forEach(function (link) {
       var id = link.getAttribute('href');
       if (!id) return;
-      var target = new URL(id, window.location.href);
-      if (target.pathname !== window.location.pathname && !(target.pathname.endsWith('/index.html') && window.location.pathname.endsWith('/'))) return;
-      if (!target.hash) return;
-      var section = document.querySelector(target.hash);
+      if (id.charAt(0) !== '#') return;
+      var section = document.querySelector(id);
       if (!section) return;
       map[section.id] = link;
       sections.push(section);
@@ -222,7 +224,7 @@
     var triggers = Array.prototype.slice.call(document.querySelectorAll('.capability__trigger'));
     if (!triggers.length) return;
 
-    var examples = copy.examples;
+    var examples = (window.arstechExamples && window.arstechExamples[lang]) || copy.examples;
     var preview = document.querySelector('.build-preview');
     var previewCta = document.getElementById('preview-cta');
     var workbench = document.querySelector('.workbench');
@@ -290,7 +292,8 @@
 
     if (previewCta) previewCta.addEventListener('click', function () {
       var type = document.getElementById('cf-type');
-      if (type) type.value = currentType;
+      var known = type && Array.prototype.some.call(type.options, function (option) { return option.value === currentType; });
+      if (known) type.value = currentType;
     });
 
     function openCapability(trigger) {
@@ -344,7 +347,7 @@
 
     function syncCapabilityToScroll() {
       scrollFrame = 0;
-      if (!scrollLayout.matches) return;
+      if (!scrollLayout.matches || wholePageShown()) return;
       var listBounds = serviceList.getBoundingClientRect();
       var header = document.querySelector('.header');
       var headerBottom = header ? header.getBoundingClientRect().bottom : 88;
@@ -504,6 +507,7 @@
   (function contactForm() {
     var form = document.getElementById('contact-form');
     if (!form) return;
+    form.noValidate = true;
 
     var status = document.getElementById('cf-status');
     var submit = document.getElementById('cf-submit');
@@ -648,4 +652,4 @@
     });
   })();
 
-})();
+};

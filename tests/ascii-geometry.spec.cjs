@@ -12,17 +12,21 @@ test('all orbiting icons have volume and front, back, and side surfaces', () => 
     classList: { add() {} },
   };
   const sandbox = {
-    document: { querySelectorAll() { return [element]; }, addEventListener() {} },
+    document: { querySelectorAll() { return [element]; }, addEventListener() {}, hidden: false },
     window: {
       matchMedia() { return { matches: true, addEventListener() {} }; },
       devicePixelRatio: 1,
       addEventListener() {},
     },
+    performance: { now() { return 0; } },
   };
   const source = fs.readFileSync(path.join(__dirname, '../assets/js/ascii.js'), 'utf8');
-  const closing = source.lastIndexOf('})();');
-  vm.runInNewContext(source.slice(0, closing) +
-    'globalThis.iconGeometry = components;\n' + source.slice(closing), sandbox);
+  // The icon components are built inside startArstechAscii. Record them before the scene setup, then start it.
+  const marker = '  var models = {};';
+  const at = source.indexOf(marker);
+  expect(at, 'marker in ascii.js').toBeGreaterThan(0);
+  vm.runInNewContext(source.slice(0, at) + '  globalThis.iconGeometry = components;\n' + source.slice(at), sandbox);
+  sandbox.window.startArstechAscii();
 
   expect(Array.from(sandbox.iconGeometry, icon => icon.type)).toEqual(['web', 'ai', 'data', 'mobile']);
   for (const icon of sandbox.iconGeometry) {

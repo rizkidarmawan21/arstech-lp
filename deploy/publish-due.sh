@@ -13,7 +13,7 @@
 set -euo pipefail
 
 REPO_URL="${ARSTECH_REPO_URL:-https://github.com/rizkidarmawan21/arstech-lp.git}"
-BRANCH="${ARSTECH_BRANCH:-redesign/arstech-studio}"
+BRANCH="${ARSTECH_BRANCH:-main}"
 APP_UUID="${COOLIFY_APP_UUID:-ecird72pz4djkpdmg0vfise2}"
 COOLIFY_URL="${COOLIFY_URL:?COOLIFY_URL is not set, see deploy/README.md}"
 TOKEN_FILE="${ARSTECH_TOKEN_FILE:-$HOME/.config/arstech-publish/token}"

@@ -43,18 +43,20 @@ WORDS_PER_MINUTE = 200
 SCHEDULE_WEEKDAYS = (1, 3)  # Tuesday, Thursday
 MANIFEST = "build-manifest.json"
 SCHEDULE = "schedule.txt"
-OG_IMAGE = f"{SITE}/assets/og-card.png"
+OG_IMAGE = f"{SITE}/assets/og-card.png?v=redesign-20261226"
 DEFAULT_ROBOTS = "index, follow, max-image-preview:large"
 LANGS = ("en", "id")
+HOME_PAGES = ("index.html", "id/index.html")
+OUTPUT_DIRS = ("id", "work", "blog")  # generated pages live here, next to the root index.html
 # Pages are English at / and Indonesian at /id/. Blog articles are Indonesian.
 DEFAULT_OG_ALT = {
     "en": (
-        "Arstech: we build digital systems that move businesses forward. "
-        "A diagram of connected systems around the Arstech core."
+        "Arstech: a digital partner that finds the problem first, then solves it. "
+        "Navy social card with the Arstech name."
     ),
     "id": (
-        "Arstech: kami membangun sistem digital yang menggerakkan usaha. "
-        "Diagram sistem yang saling terhubung di sekitar inti Arstech."
+        "Arstech: partner digital yang menemukan masalah lebih dulu, lalu menyelesaikannya. "
+        "Kartu sosial biru tua dengan nama Arstech."
     ),
 }
 SKIP_LABEL = {"en": "Skip to content", "id": "Langsung ke isi"}
@@ -71,6 +73,7 @@ ENTITY_AMP = re.compile(r"&(?!#\d+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)")
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 MAX_INPUT_BYTES = 1024 * 1024
 
+ASSET_PATH = re.compile(r"[a-z0-9/._-]+(\?v=[a-z0-9._-]+)?")
 ORG = {
     "@type": "Organization",
     "@id": f"{SITE}/#organization",
@@ -387,30 +390,66 @@ def check_lang(lang, where):
         sys.exit(f"{where}: lang must be one of {', '.join(LANGS)}, not '{lang}'")
 
 
-def alternates_html(spec, where):
-    """Front matter alternates, for example 'en=URL id=URL x-default=URL', become hreflang links."""
-    links = []
+def alternate_pairs(spec, where):
+    """Front matter alternates, for example 'en=URL id=URL x-default=URL', as (code, URL) pairs."""
+    pairs = []
     for pair in spec.split():
         code, sep, href = pair.partition("=")
         if not sep or code not in (*LANGS, "x-default") or not href.startswith(SITE + "/"):
             sys.exit(f"{where}: alternates must be code=URL pairs under {SITE}/")
-        links.append(f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">')
-    return "\n".join(links)
+        pairs.append((code, href))
+    return pairs
+
+
+def alternates_html(spec, where):
+    """Alternates become hreflang links in the page head."""
+    return "\n".join(
+        f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">' for code, href in alternate_pairs(spec, where)
+    )
+
+
+def asset_tags(names, base, where, kind):
+    """Front matter styles and scripts: space-separated paths under assets/, with an optional ?v= value."""
+    tags = []
+    for name in names.split():
+        if not ASSET_PATH.fullmatch(name) or ".." in name:
+            sys.exit(f"{where}: {kind} must be paths under assets/, not '{name}'")
+        if kind == "styles":
+            tags.append(f'<link rel="stylesheet" href="{base}assets/{name}">')
+        else:
+            tags.append(f'<script src="{base}assets/{name}"></script>')
+    return "\n".join(tags)
+
+
+def switch_links(alternates, base):
+    """Where the language switch goes: the same page in the other language, from the alternates.
+    A page without an alternate (an article) goes to the home page of the other language."""
+    targets = {"en": base or "./", "id": base + "id/"}
+    for pair in alternates.split():
+        code, sep, href = pair.partition("=")
+        if code in targets and sep and href.startswith(SITE + "/"):
+            path = href[len(SITE) + 1:]
+            targets[code] = base + path if base + path else "./"
+    return targets
 
 
 def render_page(templates, base, head, body, where):
-    """Fill the layout. Head values are escaped here; jsonld and alternates are already HTML or JSON text."""
+    """Fill the layout. Head values are escaped here; jsonld, alternates, styles and scripts are already HTML or JSON text."""
     lang = head["lang"]
     layout, header, footer = templates[lang]
-    ctx = {key: esc(value) for key, value in head.items() if key not in ("jsonld", "alternates")}
+    ctx = {key: esc(value) for key, value in head.items() if key not in ("jsonld", "alternates", "styles", "scripts")}
+    nav = {"base": base, "home": head["home"], "lang_home": head["lang_home"],
+           "switch_en": head["switch_en"], "switch_id": head["switch_id"]}
     ctx.update(
         jsonld=head["jsonld"],
         alternates=head["alternates"],
+        styles=head["styles"],
+        scripts=head["scripts"],
         base=base,
         content=body,
-        header=substitute(header, {"base": base}, where),
+        header=substitute(header, nav, where),
         footer=substitute(footer, {
-            "base": base,
+            **nav,
             "footer_href": esc(head["footer_href"]),
             "footer_label": esc(head["footer_label"]),
         }, where),
@@ -469,6 +508,12 @@ def render_article(article, articles, today, templates, base):
         "skip_label": SKIP_LABEL["id"],
         "footer_href": base + "id/",
         "footer_label": "Beranda",
+        "home": base + "id/",
+        "lang_home": base + "id/",
+        "switch_en": switch_links("", base)["en"],
+        "switch_id": base + "id/",
+        "styles": "",
+        "scripts": "",
         "jsonld": article_jsonld(article),
     }
     html = render_page(templates, base, head, body, article.path)
@@ -494,6 +539,7 @@ def check_links(outputs, unpublished):
 
 
 def build_sitemap(entries):
+    """Each entry is (loc, lastmod, changefreq, priority, alternates); alternates are (code, URL) pairs."""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         "<!--",
@@ -501,17 +547,20 @@ def build_sitemap(entries):
         "  Only pages that exist are listed. A sitemap full of 404s trains crawlers",
         "  to distrust the file.",
         "-->",
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ]
-    for loc, lastmod, changefreq, priority in sorted(entries, key=lambda e: e[0]):
+    for loc, lastmod, changefreq, priority, alternates in sorted(entries, key=lambda e: e[0]):
         lines += [
             "  <url>",
             f"    <loc>{loc}</loc>",
             f"    <lastmod>{lastmod.isoformat()}</lastmod>",
             f"    <changefreq>{changefreq}</changefreq>",
             f"    <priority>{priority}</priority>",
-            "  </url>",
         ]
+        lines += [
+            f'    <xhtml:link rel="alternate" hreflang="{code}" href="{esc(href)}"/>' for code, href in alternates
+        ]
+        lines.append("  </url>")
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
@@ -574,7 +623,12 @@ def main(argv=None):
 
     # Snapshot the committed output before touching it, so --check can report
     # whether the repository was in sync with src/.
-    candidates = [root / "index.html", root / "id" / "index.html", root / "sitemap.xml", manifest_path, *(root / "blog").glob("**/*.html")]
+    # Every generated page, so a page that is new or gone shows up as drift too.
+    generated_dirs = [root / d for d in OUTPUT_DIRS]
+    candidates = [
+        root / "index.html", root / "sitemap.xml", manifest_path,
+        *(p for d in generated_dirs if d.is_dir() for p in d.rglob("*.html")),
+    ]
     before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
 
     listed = sorted(
@@ -588,7 +642,7 @@ def main(argv=None):
     sitemap = []
     for article in listed:
         outputs[f"blog/{article.slug}/index.html"] = render_article(article, articles, today, templates, "../../")
-        sitemap.append((article.canonical, article.updated_on, "monthly", "0.5"))
+        sitemap.append((article.canonical, article.updated_on, "monthly", "0.5", []))
 
     for page_file in sorted(pages_dir.rglob("*.html")):
         rel = page_file.relative_to(pages_dir)
@@ -612,6 +666,9 @@ def main(argv=None):
         base = "../" * (len(rel.parts) - 1)
         lang = meta.get("lang", "en")
         check_lang(lang, page_file)
+        # Section links point at the home page of the language; on the home page itself they stay in the page.
+        lang_home = (base or "./") if lang == "en" else base + "id/"
+        switch = switch_links(meta.get("alternates", ""), base)
         lastmod = parse_iso(meta["lastmod"], page_file)
         if rel.as_posix() == "blog/index.html":
             body = fill(body, {"cards": "\n\n".join(render_card(a) for a in listed)})
@@ -642,13 +699,20 @@ def main(argv=None):
             "skip_label": SKIP_LABEL[lang],
             "footer_href": meta.get("footer_href", base + ("id/" if lang == "id" else "index.html")),
             "footer_label": meta.get("footer_label", "Beranda" if lang == "id" else "Home"),
+            "home": "" if rel.as_posix() in HOME_PAGES else lang_home,
+            "lang_home": lang_home,
+            "switch_en": switch["en"],
+            "switch_id": switch["id"],
+            "styles": asset_tags(meta.get("styles", ""), base, page_file, "styles"),
+            "scripts": asset_tags(meta.get("scripts", ""), base, page_file, "scripts"),
             "jsonld": jsonld,
         }
         html = render_page(templates, base, head, body, page_file)
         rel_out = rel.as_posix()
         outputs[rel_out] = finish_html(html, meta.get("section"), page_file)
         if meta.get("sitemap", "true").lower() != "false":
-            sitemap.append((meta["canonical"], lastmod, meta.get("changefreq", "monthly"), meta.get("priority", "0.5")))
+            sitemap.append((meta["canonical"], lastmod, meta.get("changefreq", "monthly"), meta.get("priority", "0.5"),
+                            alternate_pairs(meta.get("alternates", ""), page_file)))
 
     check_links(outputs, unpublished)
     outputs["sitemap.xml"] = build_sitemap(sitemap)

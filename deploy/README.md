@@ -1,19 +1,20 @@
 # Publishing the dated articles
 
-## Hard gate: no push or merge to the live branch yet
+## Gate: push or merge only after the articles are approved
 
-Do NOT push this branch, and do NOT merge it into `redesign/arstech-studio`, until the Coolify app uses the
-`Dockerfile` pack. Coolify auto deploy is on for the live branch, so a push deploys it. Under the `static` pack Coolify
-serves the whole repository root: `src/`, `build.py`, `deploy/` and `tests/` would become public, and so would the
-source of articles that are not due yet. Order: (1) switch the app to the `Dockerfile` pack, (2) only then push or
-merge.
+The Coolify app uses the `Dockerfile` pack (owner confirmed, 2026-12-26). Under the old `static` pack Coolify served
+the whole repository root: `src/`, `build.py`, `deploy/` and `tests/` would become public, and so would the source of
+articles that are not due yet. The `Dockerfile` pack copies only the built output, so that exposure is gone.
+
+Coolify auto deploy is on for the live branch, so a push deploys it. Do NOT push this branch, and do NOT merge it into
+`main`, until the articles are approved (see item 4 under "Before you install").
 
 Nothing in this folder is installed or enabled. The files are ready; the steps below are for the owner to run,
 after the decisions listed under "Before you install".
 
 ## What runs
 
-- `publish-due.sh` clones the live branch (default `redesign/arstech-studio`) into a temporary folder. The clone is
+- `publish-due.sh` clones the live branch (default `main`) into a temporary folder. The clone is
   tried 3 times, each under `timeout 300`, with 30 seconds between tries. It then runs `build.py --due --root <clone>`,
   which prints the URL of every article that is due: dated on or before today. If all of them answer 200, the script
   does nothing. Otherwise it asks Coolify for a forced rebuild (`POST /api/v1/deploy?uuid=...&force=true`, no Docker
@@ -45,10 +46,9 @@ branch, inside the image build. That is the normal build and is part of any depl
 
 1. Deploy access. `project.md` says `read-only`, which means no deploy. A timer that deploys needs a value set by
    you, with its conditions, in `project.md`.
-2. Coolify build pack. The app uses the `static` pack, which serves the whole repository root, including
-   `src/` and `build.py`. A dated article in `src/` is therefore readable on the public site before its date. The
-   Dockerfile pack copies only the built output, so the switch removes that exposure. It is a production change:
-   decide it in `decisions.md` first.
+2. Coolify build pack. Done: the app uses the `Dockerfile` pack (owner confirmed, 2026-12-26). Before the switch the
+   `static` pack served the whole repository root, including `src/` and `build.py`, so a dated article in `src/` was
+   readable on the public site before its date. The `Dockerfile` pack copies only the built output.
 3. The token. Create a Coolify API token with deploy rights for this app only. The agent does not create or copy it.
 4. Publication. The public repository shows every file on the live branch, including the source of unpublished
    articles. Push only when the articles are approved.
@@ -89,7 +89,7 @@ systemctl --user list-timers arstech-publish.timer
 Dry run before the first timer run. This only reads the live branch and prints the due URLs:
 
 ```sh
-T="$(mktemp -d)" && git clone --depth 1 --branch redesign/arstech-studio https://github.com/rizkidarmawan21/arstech-lp.git "$T/site" \
+T="$(mktemp -d)" && git clone --depth 1 --branch main https://github.com/rizkidarmawan21/arstech-lp.git "$T/site" \
   && python3 -I ~/agents/arstech-lp/repos/arstech-lp/build.py --due --root "$T/site"; rm -rf -- "${T:?}"
 ```
 

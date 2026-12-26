@@ -25,11 +25,11 @@ npm run test:build
 npm run check
 ```
 
-Playwright starts a local server when one is not already running. Tests cover five viewport widths, volumetric icon geometry, accessible ASCII sculptures, animation pausing and resuming, mobile navigation, service selection, sticky previews and scroll activation in both directions, contact validation and draft contents, automatic illustration loops, reduced motion, JavaScript-disabled fallbacks, and nested article assets.
+Playwright starts a local server when one is not already running. `tests/landing.spec.cjs` and `tests/landing-id.spec.cjs` cover the English and Indonesian home pages at five viewport widths: services and their illustrations, the working-method tabs, the contact draft, the mobile menu, the ASCII orbit, reduced motion, JavaScript-disabled fallbacks and the language switch. `tests/pages.spec.cjs` covers the work pages, the blog list and an article: no sideways scroll, no errors or failed requests. `tests/ascii-geometry.spec.cjs` checks the orbit icons. `tests/build_test.py` covers the publish-date rule, stale output, links, JSON-LD and the redesigned pages.
 
 ## Redesign
 
-The `redesign/arstech-studio` branch is based on `arstech`. The base stylesheet remains in `assets/css/styles.css`; `assets/css/studio.css` defines the revised typography, layout, diagram, and motion. Interactions remain dependency-free in `assets/js/main.js`. Manrope is self-hosted under the included SIL Open Font License.
+The live branch is `main` (D-008). The 2026-12-26 redesign of the four pages (`/`, `/id/`, `/work/`, `/id/karya/`) is built from `src/pages/`, `src/partials/` and `src/layout.html`. The base stylesheet remains in `assets/css/styles.css`; `assets/css/studio.css` defines the revised typography, layout, diagram, and motion; `assets/css/new.css` adds the redesign sections and is loaded by the four pages only. The scripts are dependency-free: `assets/js/main.js` (header, forms, reveal), `assets/js/ascii.js`, `assets/js/flow.js` with `assets/js/scenes.js` (home only), started by `assets/js/start.js`. Manrope is self-hosted under the included SIL Open Font License.
 
 `assets/js/ascii.js` renders the enlarged hero orbit, its four independently rotating 3D icons, and the process layers as shaded character art. It uses local geometry and Canvas, without Three.js or remote media. The owner selected [OVONE on 21st](https://21st.dev/community/ascii/ovone-57f212a0-1b1b-479a-92b2-40132e966d31) as the visual reference; this implementation uses its own geometry and renderer.
 

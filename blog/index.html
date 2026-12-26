@@ -18,20 +18,21 @@
 <meta property="og:url" content="https://arstech.my.id/blog/">
 <meta property="og:title" content="Artikel: Software, Sistem, dan Otomasi | Arstech">
 <meta property="og:description" content="Catatan praktis soal membangun software custom, memilih sistem, dan mengotomasi proses bisnis.">
-<meta property="og:image" content="https://arstech.my.id/assets/og-card.png">
+<meta property="og:image" content="https://arstech.my.id/assets/og-card.png?v=redesign-20261226">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Arstech: kami membangun sistem digital yang menggerakkan usaha. Diagram sistem yang saling terhubung di sekitar inti Arstech.">
+<meta property="og:image:alt" content="Arstech: partner digital yang menemukan masalah lebih dulu, lalu menyelesaikannya. Kartu sosial biru tua dengan nama Arstech.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Artikel: Software, Sistem, dan Otomasi | Arstech">
 <meta name="twitter:description" content="Catatan praktis soal membangun software custom, memilih sistem, dan mengotomasi proses bisnis.">
-<meta name="twitter:image" content="https://arstech.my.id/assets/og-card.png">
-<meta name="twitter:image:alt" content="Arstech: kami membangun sistem digital yang menggerakkan usaha. Diagram sistem yang saling terhubung di sekitar inti Arstech.">
+<meta name="twitter:image" content="https://arstech.my.id/assets/og-card.png?v=redesign-20261226">
+<meta name="twitter:image:alt" content="Arstech: partner digital yang menemukan masalah lebih dulu, lalu menyelesaikannya. Kartu sosial biru tua dengan nama Arstech.">
 
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/styles.css?v=home-lang-20261224">
-<link rel="stylesheet" href="../assets/css/studio.css?v=ascii-solid-icons-20261012">
+<link rel="stylesheet" href="../assets/css/studio.css?v=redesign-20261226">
+
 <script>document.documentElement.classList.replace('no-js','js');</script>
 <script type="application/ld+json">
 {
@@ -114,8 +115,9 @@
 <a class="skip-link" href="#main">Langsung ke isi</a>
 
 <!-- Shared header. Edit once, every page follows.
-     ../ is the path prefix back to the site root, filled in by build.py
-     from the page's depth, so no page can get the asset path wrong. -->
+     ../ is the path prefix back to the site root, ../id/ the prefix for section links
+     (empty on the home page itself), ../id/ the home page of this language, and
+     ../ the same page in English. build.py fills them. -->
 <header class="header" id="site-header">
   <div class="container header__inner">
     <a class="logo logo--full" href="../id/" aria-label="Arstech, beranda">
@@ -126,11 +128,8 @@
       <span class="logo__word">Arstech</span>
     </a>
 
-    <nav class="nav" aria-label="Utama">
-      <a class="nav-link" href="../id/#capabilities">Layanan</a>
-      <a class="nav-link" href="../id/#process">Proses</a>
-      <a class="nav-link" href="../id/#studio">Studio</a>
-      <a class="nav-link is-active" href="../blog/" aria-current="page">Artikel</a>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a class="nav-link" href="../id/#services">Layanan</a><a class="nav-link" href="../id/#flow">Cara kerja</a><a class="nav-link" href="../id/karya/">Karya</a><a class="nav-link" href="../id/#about">Tentang kami</a><a class="nav-link is-active" href="../blog/" aria-current="page">Artikel</a>
     </nav>
 
     <div class="header__actions">
@@ -139,7 +138,7 @@
         <span class="lang-switch__sep" aria-hidden="true">|</span>
         <span lang="id" aria-current="true">ID</span>
       </nav>
-      <a class="btn btn--primary btn--md header__cta" href="../id/#contact">Mulai proyek</a>
+      <a class="btn btn--primary btn--md header__cta" href="../id/#contact">Mulai konsultasi</a>
       <button class="menu-toggle" type="button" id="menu-toggle"
               aria-expanded="false" aria-controls="mobile-menu" aria-label="Buka menu">
         <span class="menu-toggle__bars" aria-hidden="true"><i></i><i></i></span>
@@ -149,10 +148,11 @@
 </header>
 
 <div class="mobile-menu" id="mobile-menu">
-  <nav class="mobile-menu__nav" aria-label="Utama seluler">
-    <a class="mobile-menu__link" href="../id/#capabilities">Layanan</a>
-    <a class="mobile-menu__link" href="../id/#process">Proses</a>
-    <a class="mobile-menu__link" href="../id/#studio">Studio</a>
+  <nav class="mobile-menu__nav" aria-label="Navigasi utama seluler">
+    <a class="mobile-menu__link" href="../id/#services">Layanan</a>
+    <a class="mobile-menu__link" href="../id/#flow">Cara kerja</a>
+    <a class="mobile-menu__link" href="../id/karya/">Karya</a>
+    <a class="mobile-menu__link" href="../id/#about">Tentang kami</a>
     <a class="mobile-menu__link" href="../blog/">Artikel</a>
     <a class="mobile-menu__link" href="../id/#contact">Kontak</a>
   </nav>
@@ -161,7 +161,7 @@
     <span class="lang-switch__sep" aria-hidden="true">|</span>
     <span lang="id" aria-current="true">ID</span>
   </nav>
-  <a class="btn btn--primary btn--md mobile-menu__cta" href="../id/#contact">Mulai proyek</a>
+  <a class="btn btn--primary btn--md mobile-menu__cta" href="../id/#contact">Mulai konsultasi</a>
 </div>
 
 
@@ -235,24 +235,23 @@
       <p class="footer__tagline">Built to Innovate.</p>
     </div>
 
-    <nav class="footer__nav" aria-label="Kaki halaman">
-      <p class="footer__heading">Jelajahi</p>
+    <nav class="footer__nav" aria-label="Navigasi kaki halaman">
+      <p class="footer__heading">Navigasi</p>
       <ul>
-        <li><a href="../id/#capabilities">Layanan</a></li>
-        <li><a href="../id/#process">Proses</a></li>
-        <li><a href="../id/#studio">Studio</a></li>
+        <li><a href="../id/#services">Layanan</a></li>
+        <li><a href="../id/#flow">Cara kerja</a></li>
+        <li><a href="../id/karya/">Karya</a></li>
+        <li><a href="../id/#about">Tentang kami</a></li>
         <li><a href="../blog/">Artikel</a></li>
         <li><a href="../id/#contact">Kontak</a></li>
       </ul>
     </nav>
 
     <div class="footer__talk">
-      <p class="footer__heading">Hubungi</p>
+      <p class="footer__heading">Hubungi kami</p>
       <ul>
         <li><a href="mailto:info@arstech.my.id">info@arstech.my.id</a></li>
         <li><a href="https://www.instagram.com/arstechid/" target="_blank" rel="noopener">Instagram</a></li>
-        <!-- TODO: replace 62812345678 with the real business WhatsApp number. -->
-
       </ul>
     </div>
   </div>
@@ -264,7 +263,9 @@
 </footer>
 
 
-<script src="../assets/js/main.js?v=home-lang-20261224"></script>
-<script src="../assets/js/ascii.js?v=ascii-solid-icons-20261012"></script>
+<script src="../assets/js/main.js?v=redesign-20261226b"></script>
+<script src="../assets/js/ascii.js?v=redesign-20261226"></script>
+
+<script src="../assets/js/start.js?v=redesign-20261226b"></script>
 </body>
 </html>

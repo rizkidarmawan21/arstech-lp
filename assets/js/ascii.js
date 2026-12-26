@@ -1,4 +1,4 @@
-(function () {
+window.startArstechAscii = function () {
   'use strict';
 
   var elements = Array.prototype.slice.call(document.querySelectorAll('[data-ascii-art]'));
@@ -321,4 +321,4 @@
   }
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
-})();
+};

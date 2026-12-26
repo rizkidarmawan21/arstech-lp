@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24",
+  "as_of": "2026-12-26",
   "files": [
     "blog/apakah-umkm-perlu-website/index.html",
     "blog/berapa-biaya-pembuatan-software-custom/index.html",
@@ -8,7 +8,9 @@
     "blog/memilih-aplikasi-kasir-dan-stok/index.html",
     "blog/otomasi-proses-bisnis-dengan-ai/index.html",
     "id/index.html",
+    "id/karya/index.html",
     "index.html",
-    "sitemap.xml"
+    "sitemap.xml",
+    "work/index.html"
   ]
 }
