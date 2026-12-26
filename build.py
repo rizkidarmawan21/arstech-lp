@@ -390,15 +390,22 @@ def check_lang(lang, where):
         sys.exit(f"{where}: lang must be one of {', '.join(LANGS)}, not '{lang}'")
 
 
-def alternates_html(spec, where):
-    """Front matter alternates, for example 'en=URL id=URL x-default=URL', become hreflang links."""
-    links = []
+def alternate_pairs(spec, where):
+    """Front matter alternates, for example 'en=URL id=URL x-default=URL', as (code, URL) pairs."""
+    pairs = []
     for pair in spec.split():
         code, sep, href = pair.partition("=")
         if not sep or code not in (*LANGS, "x-default") or not href.startswith(SITE + "/"):
             sys.exit(f"{where}: alternates must be code=URL pairs under {SITE}/")
-        links.append(f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">')
-    return "\n".join(links)
+        pairs.append((code, href))
+    return pairs
+
+
+def alternates_html(spec, where):
+    """Alternates become hreflang links in the page head."""
+    return "\n".join(
+        f'<link rel="alternate" hreflang="{code}" href="{esc(href)}">' for code, href in alternate_pairs(spec, where)
+    )
 
 
 def asset_tags(names, base, where, kind):
@@ -532,6 +539,7 @@ def check_links(outputs, unpublished):
 
 
 def build_sitemap(entries):
+    """Each entry is (loc, lastmod, changefreq, priority, alternates); alternates are (code, URL) pairs."""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         "<!--",
@@ -539,17 +547,20 @@ def build_sitemap(entries):
         "  Only pages that exist are listed. A sitemap full of 404s trains crawlers",
         "  to distrust the file.",
         "-->",
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ]
-    for loc, lastmod, changefreq, priority in sorted(entries, key=lambda e: e[0]):
+    for loc, lastmod, changefreq, priority, alternates in sorted(entries, key=lambda e: e[0]):
         lines += [
             "  <url>",
             f"    <loc>{loc}</loc>",
             f"    <lastmod>{lastmod.isoformat()}</lastmod>",
             f"    <changefreq>{changefreq}</changefreq>",
             f"    <priority>{priority}</priority>",
-            "  </url>",
         ]
+        lines += [
+            f'    <xhtml:link rel="alternate" hreflang="{code}" href="{esc(href)}"/>' for code, href in alternates
+        ]
+        lines.append("  </url>")
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
@@ -631,7 +642,7 @@ def main(argv=None):
     sitemap = []
     for article in listed:
         outputs[f"blog/{article.slug}/index.html"] = render_article(article, articles, today, templates, "../../")
-        sitemap.append((article.canonical, article.updated_on, "monthly", "0.5"))
+        sitemap.append((article.canonical, article.updated_on, "monthly", "0.5", []))
 
     for page_file in sorted(pages_dir.rglob("*.html")):
         rel = page_file.relative_to(pages_dir)
@@ -700,7 +711,8 @@ def main(argv=None):
         rel_out = rel.as_posix()
         outputs[rel_out] = finish_html(html, meta.get("section"), page_file)
         if meta.get("sitemap", "true").lower() != "false":
-            sitemap.append((meta["canonical"], lastmod, meta.get("changefreq", "monthly"), meta.get("priority", "0.5")))
+            sitemap.append((meta["canonical"], lastmod, meta.get("changefreq", "monthly"), meta.get("priority", "0.5"),
+                            alternate_pairs(meta.get("alternates", ""), page_file)))
 
     check_links(outputs, unpublished)
     outputs["sitemap.xml"] = build_sitemap(sitemap)
