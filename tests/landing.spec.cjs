@@ -243,6 +243,25 @@ test('without JavaScript the contact forms are hidden and name the mail address'
   await context.close();
 });
 
+test('without JavaScript the working method stages stack one above another', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/id/']) {
+      await page.goto(path);
+      const panels = page.locator('.flow__panel');
+      await expect(panels).toHaveCount(4);
+      const boxes = await panels.evaluateAll(list => list.map(panel => panel.getBoundingClientRect().toJSON()));
+      for (let i = 1; i < boxes.length; i++) {
+        expect(boxes[i].top, `${path} at ${width}px: panel ${i + 1} starts above panel ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].bottom - 0.5);
+      }
+      for (const panel of await panels.all()) await expect(panel).toBeVisible();
+    }
+  }
+  await context.close();
+});
+
 test('language switch: desktop and mobile point to the Indonesian home, English is current', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');

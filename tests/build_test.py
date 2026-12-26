@@ -89,15 +89,58 @@ class LinkCollector(HTMLParser):
         super().__init__()
         self.links = []
         self.canonical = []
+        self.ids = set()
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
         if tag in ("a", "link") and "href" in attrs:
             self.links.append(attrs["href"])
         if tag == "script" and "src" in attrs:
             self.links.append(attrs["src"])
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical.append(attrs["href"])
+
+
+def target_file(root, target):
+    path = posixpath.normpath(target.lstrip("/"))
+    if target.endswith("/") or path in (".", ""):
+        path = posixpath.normpath(posixpath.join(path, "index.html"))
+    return path
+
+
+def link_problems(root):
+    """Internal links and canonicals of the built HTML that point at no file, or at an #anchor that the page lacks."""
+    ids, parsers, problems = {}, {}, []
+    for rel, path in site_files(root):
+        if rel.endswith(".html"):
+            parser = LinkCollector()
+            parser.feed(path.read_text(encoding="utf-8"))
+            parsers[rel] = parser
+            ids[rel] = parser.ids
+    for rel, parser in parsers.items():
+        for canonical in parser.canonical:
+            if not canonical.startswith(SITE + "/"):
+                problems.append(f"{rel}: canonical {canonical}")
+            elif not (root / target_file(root, canonical[len(SITE):])).is_file():
+                problems.append(f"{rel}: canonical {canonical}")
+        for href in parser.links:
+            target, _, fragment = href.partition("#")
+            target = target.split("?")[0]
+            if target.startswith(("mailto:", "tel:")) or ("://" in target and not target.startswith(SITE)):
+                continue
+            if target.startswith(SITE):
+                target = target[len(SITE):] or "/"
+            elif target and not target.startswith("/"):
+                target = posixpath.join(posixpath.dirname(rel), target)
+            if target and not (root / target_file(root, target)).is_file():
+                problems.append(f"{rel}: broken link {href}")
+            if fragment:
+                page = target_file(root, target) if target else rel
+                if fragment not in ids.get(page, set()):
+                    problems.append(f"{rel}: missing anchor {href}")
+    return problems
 
 
 class BuildTest(unittest.TestCase):
@@ -308,31 +351,7 @@ class BuildTest(unittest.TestCase):
 
     def test_every_internal_link_and_canonical_resolves(self):
         self.build("2027-03-02")
-        for rel, path in site_files(self.root):
-            if not rel.endswith(".html"):
-                continue
-            parser = LinkCollector()
-            parser.feed(path.read_text(encoding="utf-8"))
-            for canonical in parser.canonical:
-                self.assertTrue(canonical.startswith(SITE + "/"), f"{rel}: canonical {canonical}")
-                self.assertTrue(self.target_exists(canonical[len(SITE):]), f"{rel}: canonical {canonical}")
-            for href in parser.links:
-                target = href.split("#")[0].split("?")[0]
-                if not target or target.startswith(("mailto:", "tel:")) or (
-                    "://" in target and not target.startswith(SITE)
-                ):
-                    continue
-                if target.startswith(SITE):
-                    target = target[len(SITE):]
-                elif not target.startswith("/"):
-                    target = posixpath.join(posixpath.dirname(rel), target)
-                self.assertTrue(self.target_exists(target), f"{rel}: broken link {href}")
-
-    def target_exists(self, target):
-        path = posixpath.normpath(target.lstrip("/"))
-        if target.endswith("/") or path in (".", ""):
-            path = posixpath.join(path, "index.html")
-        return (self.root / path).is_file()
+        self.assertEqual(link_problems(self.root), [])
 
     def json_ld_blocks(self, html):
         start = '<script type="application/ld+json">'
@@ -447,6 +466,9 @@ class RedesignPagesTest(unittest.TestCase):
         self.assertIn(f'<meta property="og:image" content="{SITE}/assets/og-card.png?v=redesign-20261226">',
                       self.read("index.html"))
 
+    def test_real_site_has_no_broken_link_or_anchor(self):
+        self.assertEqual(link_problems(self.root), [])
+
     def test_jsonld_parses_on_every_redesigned_page(self):
         for rel in self.PAGES:
             with self.subTest(rel):
@@ -491,7 +513,7 @@ class RedesignPagesTest(unittest.TestCase):
     def test_jurnalin_card_has_no_picture_and_keeps_its_place(self):
         html = self.read("work/index.html")
         self.assertIn("<h3>Jurnalin</h3>", html)
-        self.assertIn('<div class="work__frame work__frame--none" aria-hidden="true"></div>', html)
+        self.assertIn('<div class="work__frame work__frame--text" aria-hidden="true"><span class="work__wordmark">Jurnalin</span></div>', html)
         self.assertNotIn("Jurnalin image", html)
 
     def test_images_have_size_and_lazy_loading_below_the_fold(self):
