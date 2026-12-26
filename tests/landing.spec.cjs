@@ -62,6 +62,26 @@ test('service exploration updates the preview and the project brief', async ({ p
   expect(url.searchParams.get('body')).toContain('We need a website for our catalogue.');
 });
 
+for (const width of [390, 1440]) {
+  test(`the preview link carries the default service without choosing one first at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    // On wide screens a scroll to the link can switch the preview first, so the click is dispatched in place.
+    await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '1');
+    await page.locator('#preview-cta').dispatchEvent('click');
+    await expect(page.locator('#cf-type')).toHaveValue('Business apps');
+    await page.locator('#cf-name').fill('Test visitor');
+    await page.locator('#cf-email').fill('visitor@example.com');
+    await page.locator('#cf-message').fill('We need an app for our stock and billing.');
+    await page.locator('#cf-consent').check();
+    await page.locator('#cf-submit').click();
+    await expect(page.locator('#cf-status')).toContainText('Your brief is ready to send');
+    const url = new URL(await page.locator('#cf-status a').getAttribute('href'));
+    expect(url.searchParams.get('subject')).toBe('Project enquiry: Business apps');
+    expect(url.searchParams.get('body')).toContain('Project type: Business apps');
+  });
+}
+
 test('each service has its own illustration and fits its box', async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });

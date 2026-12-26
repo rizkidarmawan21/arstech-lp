@@ -60,6 +60,26 @@ test('service exploration updates the preview and the project brief in Indonesia
   expect(url.searchParams.get('body')).toContain('Kami butuh katalog produk online.');
 });
 
+for (const width of [390, 1440]) {
+  test(`the preview link carries the default service without choosing one first on /id/ at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/id/');
+    // On wide screens a scroll to the link can switch the preview first, so the click is dispatched in place.
+    await expect(page.locator('.build-preview')).toHaveAttribute('data-preview', '1');
+    await page.locator('#preview-cta').dispatchEvent('click');
+    await expect(page.locator('#cf-type')).toHaveValue('Aplikasi bisnis');
+    await page.locator('#cf-name').fill('Pengunjung Uji');
+    await page.locator('#cf-email').fill('pengunjung@example.com');
+    await page.locator('#cf-message').fill('Kami butuh aplikasi untuk stok dan penagihan.');
+    await page.locator('#cf-consent').check();
+    await page.locator('#cf-submit').click();
+    await expect(page.locator('#cf-status')).toContainText('Email Anda siap dikirim');
+    const url = new URL(await page.locator('#cf-status a').getAttribute('href'));
+    expect(url.searchParams.get('subject')).toBe('Pertanyaan proyek: Aplikasi bisnis');
+    expect(url.searchParams.get('body')).toContain('Jenis proyek: Aplikasi bisnis');
+  });
+}
+
 test('each service has its own illustration and fits its box', async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
