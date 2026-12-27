@@ -34,7 +34,7 @@
 <link rel="preload" href="assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/styles.css?v=home-lang-20261224">
 <link rel="stylesheet" href="assets/css/studio.css?v=redesign-20261226">
-<link rel="stylesheet" href="assets/css/new.css?v=redesign-20261226c">
+<link rel="stylesheet" href="assets/css/new.css?v=redesign-20261227">
 <script>document.documentElement.classList.replace('no-js','js');</script>
 <script type="application/ld+json">
 {
@@ -398,28 +398,34 @@
 <section class="section" id="flow" aria-labelledby="flow-title">
 <div class="container flow">
 <div class="n-head" data-reveal><h2 class="n-title" id="flow-title">We understand first, then we build.</h2><p class="n-lead">Every project goes through four stages, and each stage ends with something you can review.</p></div>
-<div class="flow__tabs" role="tablist" aria-label="How Arstech works">
-<button class="flow__tab is-active" type="button" role="tab" id="flow-tab-1" aria-controls="flow-panel-1" aria-selected="true"><span class="flow__name">Understand</span><span class="flow__line">We learn how your business runs and look for the root of the problem.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-2" aria-controls="flow-panel-2" aria-selected="false"><span class="flow__name">Design</span><span class="flow__line">We shape a solution that fits your needs and your means.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-3" aria-controls="flow-panel-3" aria-selected="false"><span class="flow__name">Test</span><span class="flow__line">We try the solution with you and measure the result.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-4" aria-controls="flow-panel-4" aria-selected="false"><span class="flow__name">Support</span><span class="flow__line">We keep the system running, secure, and improving.</span></button>
-</div>
-<div class="flow__panels">
-<div class="flow__panel is-active" role="tabpanel" id="flow-panel-1" aria-labelledby="flow-tab-1">
+<div class="flow__stages" role="group" aria-label="How Arstech works">
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-1" aria-controls="flow-panel-1"><span class="flow__name">Understand</span><span class="flow__line">We learn how your business runs and look for the root of the problem.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-1">
 <dl><div><dt>The problem it solves</dt><dd>Something gets in the way every day, but the cause is unclear.</dd></div><div><dt>What we do</dt><dd>Talk with owners and teams, observe the workflow, and review existing systems.</dd></div><div><dt>What you receive</dt><dd>A map of the problems, their priority, and a target we agree on.</dd></div></dl>
 <div class="iso iso--stage" data-art="memahami" role="img" aria-label="A magnifying glass follows the shop’s problems down to their root cause"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-2" aria-labelledby="flow-tab-2">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-2" aria-controls="flow-panel-2"><span class="flow__name">Design</span><span class="flow__line">We shape a solution that fits your needs and your means.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-2">
 <dl><div><dt>The problem it solves</dt><dd>Off-the-shelf apps do not match the way the team works.</dd></div><div><dt>What we do</dt><dd>Set out the new workflow, the interface design, and the technical plan.</dd></div><div><dt>What you receive</dt><dd>A solution design, a clear scope, and a detailed cost.</dd></div></dl>
 <div class="iso iso--stage" data-art="merancang" role="img" aria-label="A shop is drawn on a plan with a pencil and a ruler"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-3" aria-labelledby="flow-tab-3">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-3" aria-controls="flow-panel-3"><span class="flow__name">Test</span><span class="flow__line">We try the solution with you and measure the result.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-3">
 <dl><div><dt>The problem it solves</dt><dd>Large sums are spent before the benefit is proven.</dd></div><div><dt>What we do</dt><dd>Build a first version, use it in daily work, and compare the result with the target.</dd></div><div><dt>What you receive</dt><dd>A first version you can use, with a report on how it performed.</dd></div></dl>
 <div class="iso iso--stage" data-art="menguji" role="img" aria-label="A shop is checked, the test list is ticked, and the results rise"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-4" aria-labelledby="flow-tab-4">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-4" aria-controls="flow-panel-4"><span class="flow__name">Support</span><span class="flow__line">We keep the system running, secure, and improving.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-4">
 <dl><div><dt>The problem it solves</dt><dd>Systems are left alone once they have been built.</dd></div><div><dt>What we do</dt><dd>Monitor the system, back up data, update security, and make regular improvements.</dd></div><div><dt>What you receive</dt><dd>A well-kept system and a team you can reach.</dd></div></dl>
 <div class="iso iso--stage" data-art="mendampingi" role="img" aria-label="The Arstech service van visits a shop whose system is always monitored"></div>
+</div>
 </div>
 </div>
 </div>
@@ -527,7 +533,7 @@
 
 <script src="assets/js/main.js?v=redesign-20261226b"></script>
 <script src="assets/js/ascii.js?v=redesign-20261226"></script>
-<script src="assets/js/flow.js?v=redesign-20261226"></script>
+<script src="assets/js/flow.js?v=redesign-20261227"></script>
 <script src="assets/js/scenes.js?v=redesign-20261226"></script>
 <script src="assets/js/start.js?v=redesign-20261226b"></script>
 </body>

@@ -33,30 +33,46 @@
 /*END ILL*/
 .build-preview:not([data-preview='1']) .workbench__result { display: none; }
 
-/* Working method: four stages on the rail, then what one stage solves, does and delivers */
+/* Working method: four stages. Phone: each stage is a row with a +, and its detail opens right under it.
+   Laptop: four boxes, the open one shows its detail under them. Without JavaScript the rows stay and every detail shows. */
 .n-head { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px 80px; align-items: end; }
-.flow__tabs { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 60px; }
-.flow__tabs::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: #c3d2e6; }
-.flow__tab { position: relative; align-self: start; padding: 32px 8px 8px 0; text-align: left; color: var(--muted); }
-.flow__tab::before { content: ''; position: absolute; left: 0; top: 0; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #8fa9c9; background: var(--surface); transition: background 250ms, border-color 250ms; }
-.flow__tab:hover::before { border-color: var(--blue-strong); }
-.flow__tab.is-active::before { background: var(--blue-strong); border-color: var(--blue-strong); }
-.flow__name { display: block; font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -.04em; color: #4d5e73; transition: color 250ms; }
-.flow__tab:hover .flow__name, .flow__tab.is-active .flow__name { color: var(--navy); }
-.flow__line { display: block; margin-top: 8px; font-size: .95rem; line-height: 1.65; max-width: 30ch; }
-.flow__panels { display: grid; margin-top: 56px; }
+.flow__stages { margin-top: 40px; }
+.flow__tab { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; width: 100%; padding: 22px 0; border: 0; border-top: 1px solid #d3dce8; background: none; font: inherit; text-align: left; color: var(--muted); }
+.flow__name { grid-column: 1; grid-row: 1; display: block; font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -.04em; color: #4d5e73; transition: color 250ms; }
+.flow__line { grid-column: 1; grid-row: 2; display: block; margin-top: 8px; font-size: .95rem; line-height: 1.65; max-width: 30ch; }
+.flow__sign { display: none; }
 .flow__panel { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 80px; align-items: center; }
-/* Without JavaScript the panels stack in the flow; with it they share one cell and the tabs pick one */
-.flow.is-live .flow__panel { grid-area: 1 / 1; }
-.flow.is-live .flow__panel:not(.is-active) { visibility: hidden; opacity: 0; }
 .flow__panel dl > div { padding: 22px 0; border-top: 1px solid #d3dce8; }
 .flow__panel dl > div:last-child { border-bottom: 1px solid #d3dce8; }
 .flow__panel dt { font-size: .92rem; color: var(--muted); }
 .flow__panel dd { margin-top: 6px; font-size: 1.12rem; line-height: 1.6; color: var(--ink); max-width: 46ch; }
 .flow__panel dl > div:last-child dd { font-weight: 700; color: var(--navy); }
+
+/* With JavaScript: the stages are buttons. Phone shows one detail under its own row. */
+.flow.is-live .flow__tab { min-height: 44px; cursor: pointer; }
+.flow.is-live .flow__tab:hover .flow__name, .flow.is-live .flow__tab[aria-expanded="true"] .flow__name { color: var(--navy); }
+.flow.is-live .flow__sign { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: center; position: relative; width: 14px; height: 14px; }
+.flow.is-live .flow__sign::before, .flow.is-live .flow__sign::after { content: ''; position: absolute; background: var(--blue-strong); }
+.flow.is-live .flow__sign::before { left: 0; right: 0; top: 6px; height: 2px; }
+.flow.is-live .flow__sign::after { top: 0; bottom: 0; left: 6px; width: 2px; }
+.flow.is-live .flow__tab[aria-expanded="true"] .flow__sign::after { display: none; }
+.flow.is-live .flow__panel { display: none; }
+.flow.is-live .flow__panel.is-open { display: grid; }
 @media (prefers-reduced-motion: no-preference) {
-  .flow.is-live .flow__panel.is-active { animation: stage-in 380ms var(--ease-out) backwards; }
+  .flow.is-live .flow__panel.is-open { animation: stage-in 380ms var(--ease-out) backwards; }
   @keyframes stage-in { from { opacity: 0; transform: translateY(10px); } }
+}
+
+/* Laptop: four boxes in a row; the open one has a blue box and a tint. Its detail shares one cell under them. */
+@media (min-width: 900px) {
+  .flow.is-live .flow__stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; margin-top: 60px; }
+  .flow.is-live .flow__stage { display: contents; }
+  .flow.is-live .flow__tab { padding: 20px; border: 1px solid #6f7b8f; border-radius: 10px; }
+  .flow.is-live .flow__tab:hover { border-color: var(--blue-strong); }
+  .flow.is-live .flow__tab[aria-expanded="true"] { background: var(--blue-tint); border-color: var(--blue-strong); box-shadow: inset 0 0 0 1px var(--blue-strong); }
+  .flow.is-live .flow__sign { display: none; }
+  .flow.is-live .flow__panel { display: grid; grid-column: 1 / -1; grid-row: 2; margin-top: 56px; visibility: hidden; opacity: 0; }
+  .flow.is-live .flow__panel.is-open { visibility: visible; opacity: 1; }
 }
 
 /* Work: the screenshot is the only container */
@@ -106,12 +122,8 @@
 @media (max-width: 1100px) { .flow__panel { gap: 48px; } }
 @media (max-width: 899px) {
   .n-hero .hero__grid, .n-head, .flow__panel, .work--wide, .about__row { grid-template-columns: minmax(0, 1fr); }
-  .flow__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; margin-top: 40px; }
-  .flow__tabs::before { display: none; }
-  .flow__tab::after { content: ''; position: absolute; left: 15px; right: -24px; top: 7px; height: 1px; background: #c3d2e6; }
-  .flow__tab:nth-child(even)::after { right: 0; }
-  .flow__panels { margin-top: 40px; }
   .flow__panel { align-items: start; align-content: start; gap: 36px; }
+  .flow.is-live .flow__panel.is-open { padding-bottom: 40px; }
   .about__row { gap: 14px; }
   .work--wide { gap: 0; }
   .work--wide .work__type { margin-top: 22px; }

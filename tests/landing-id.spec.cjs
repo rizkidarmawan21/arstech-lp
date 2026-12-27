@@ -96,18 +96,6 @@ test('each service has its own illustration and fits its box', async ({ page }) 
   }
 });
 
-test('working method tabs open a stage and move with the arrow keys', async ({ page }) => {
-  await page.goto('/id/');
-  const second = page.locator('#flow-tab-2');
-  await second.click();
-  await expect(second).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#flow-panel-2')).toBeVisible();
-  await expect(page.locator('#flow-panel-1')).toBeHidden();
-  await second.press('ArrowRight');
-  await expect(page.locator('#flow-tab-3')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#flow-tab-3')).toBeFocused();
-});
-
 test('the mobile menu supports focus containment and Escape', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/id/');
