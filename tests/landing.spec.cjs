@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, contrastOf } = require('./support.cjs');
 
 for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const problems = watch(page);
     await page.goto('/');
-    await expect(page).toHaveTitle('Arstech | A digital partner for your business');
+    await expect(page).toHaveTitle('Business Apps and Websites in Indonesia | Arstech');
     await expect(page.locator('h1')).toContainText('digital partner');
     for (const id of ['services', 'flow', 'work', 'about', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
@@ -22,6 +22,33 @@ for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
     expect((await page.locator('.header').boundingBox()).height).toBeLessThanOrEqual(headerH + 1);
     expect(problems).toEqual([]);
     await expect(page.locator('.footer__top')).toHaveAttribute('href', '#top');
+  });
+}
+
+test('the form starts on Not sure yet and the mail draft carries it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('#cf-type')).toHaveValue('Not sure yet');
+  await page.locator('#cf-name').fill('Test visitor');
+  await page.locator('#cf-email').fill('visitor@example.com');
+  await page.locator('#cf-message').fill('We want to talk about our stock.');
+  await page.locator('#cf-consent').check();
+  await page.locator('#cf-submit').click();
+  await expect(page.locator('#cf-status')).toContainText('Your brief is ready to send');
+  const url = new URL(await page.locator('#cf-status a').getAttribute('href'));
+  expect(url.searchParams.get('subject')).toBe('Project enquiry: Not sure yet');
+  expect(url.searchParams.get('body')).toContain('Project type: Not sure yet');
+});
+
+for (const width of [390, 1440]) {
+  test(`the offer line is readable under the hero and above the form at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.locator('.hero .promo')).toHaveText('Free until 31 January 2027: consultation, solution design, and a clickable prototype.');
+    for (const selector of ['.hero .promo', '#contact .promo']) {
+      const { ratio } = await contrastOf(page, selector);
+      expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
+    }
   });
 }
 

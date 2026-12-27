@@ -14,6 +14,7 @@ import os
 import posixpath
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -305,7 +306,7 @@ class BuildTest(unittest.TestCase):
         self.build("2027-03-03")
         self.assertEqual(first, self.sitemap())
         self.assertNotIn("2027-03-03", first)
-        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-26</lastmod>", first)
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-27</lastmod>", first)
         self.assertIn(f"<loc>{SITE}/blog/{LINKER}/</loc>\n    <lastmod>2026-09-19</lastmod>", first)
 
     def test_json_ld_parses(self):
@@ -336,8 +337,8 @@ class BuildTest(unittest.TestCase):
             self.assertIn(f'<link rel="alternate" hreflang="id" href="{SITE}/id/">', html)
             self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{SITE}/">', html)
             self.assertIn(f'<meta property="og:url" content="{canonical}">', html)
-        self.assertIn(f"<loc>{SITE}/id/</loc>\n    <lastmod>2026-12-26</lastmod>", self.sitemap())
-        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-26</lastmod>", self.sitemap())
+        self.assertIn(f"<loc>{SITE}/id/</loc>\n    <lastmod>2026-12-27</lastmod>", self.sitemap())
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-27</lastmod>", self.sitemap())
 
     def test_articles_are_indonesian_and_point_home_to_id(self):
         self.build("2027-03-02")
@@ -461,8 +462,10 @@ class RedesignPagesTest(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"<h1[\s>]", html)), 1)
 
     def test_home_titles_state_the_new_position(self):
-        self.assertIn("<title>Arstech | A digital partner for your business</title>", self.read("index.html"))
-        self.assertIn("<title>Arstech | Partner digital untuk usaha Anda</title>", self.read("id/index.html"))
+        self.assertIn("<title>Business Apps and Websites in Indonesia | Arstech</title>", self.read("index.html"))
+        self.assertIn("<title>Pembuatan Aplikasi dan Website untuk UMKM | Arstech</title>", self.read("id/index.html"))
+        self.assertIn("<title>Our Work: Business Apps and Websites | Arstech</title>", self.read("work/index.html"))
+        self.assertIn("<title>Karya: Aplikasi dan Website Buatan Kami | Arstech</title>", self.read("id/karya/index.html"))
         self.assertIn(f'<meta property="og:image" content="{SITE}/assets/og-card.png?v=redesign-20261226">',
                       self.read("index.html"))
 
@@ -512,9 +515,66 @@ class RedesignPagesTest(unittest.TestCase):
 
     def test_jurnalin_card_has_no_picture_and_keeps_its_place(self):
         html = self.read("work/index.html")
-        self.assertIn("<h3>Jurnalin</h3>", html)
+        self.assertIn("<h2>Jurnalin</h2>", html)
         self.assertIn('<div class="work__frame work__frame--text" aria-hidden="true"><span class="work__wordmark">Jurnalin</span></div>', html)
         self.assertNotIn("Jurnalin image", html)
+
+    def test_heading_levels_never_skip(self):
+        for rel in self.PAGES + ("404.html",):
+            with self.subTest(rel):
+                levels = [int(level) for level in re.findall(r"<h([1-6])[\s>]", self.read(rel))]
+                self.assertEqual(levels[0], 1)
+                for before, after in zip(levels, levels[1:]):
+                    self.assertLessEqual(after, before + 1)
+
+    def test_form_selects_not_sure_yet_by_default(self):
+        for rel, value in (("index.html", "Not sure yet"), ("id/index.html", "Belum tahu")):
+            with self.subTest(rel):
+                self.assertIn(
+                    f'id="cf-type" name="projectType"><option value="{value}">{value}</option><option value=',
+                    self.read(rel),
+                )
+
+    def test_offer_line_sits_under_the_hero_and_above_the_form(self):
+        lines = {
+            "index.html": "Free until 31 January 2027: consultation, solution design, and a clickable prototype.",
+            "id/index.html": "Gratis sampai 31 Januari 2027: konsultasi, rancangan solusi, dan prototipe yang dapat diklik.",
+        }
+        for rel, text in lines.items():
+            with self.subTest(rel):
+                html = self.read(rel)
+                promo = f'<p class="promo">{text}</p>'
+                self.assertEqual(html.count(promo), 2)
+                self.assertLess(html.index(promo), html.index('<div class="hero__visual"'))
+                self.assertGreater(html.rindex(promo), html.index('id="contact"'))
+                self.assertLess(html.rindex(promo), html.index('<form class="contact-form"'))
+
+    def test_organization_logo_is_a_png_of_at_least_112_pixels(self):
+        logo = f"{SITE}/assets/img/arstech-logo-512.png"
+        for rel in self.PAGES + ("blog/index.html",):
+            with self.subTest(rel):
+                blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.read(rel), re.S)
+                graph = json.loads(blocks[0])["@graph"]
+                org = next(item for item in graph if item.get("@type") == "Organization")
+                self.assertEqual(org["logo"], logo)
+        data = (self.root / "assets/img/arstech-logo-512.png").read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        self.assertGreaterEqual(min(width, height), 112)
+
+    def test_404_page_is_noindex_styled_and_outside_the_sitemap(self):
+        html = self.read("404.html")
+        self.assertIn('<meta name="robots" content="noindex, follow">', html)
+        self.assertIn('<link rel="stylesheet" href="/assets/css/new.css?', html)
+        self.assertIn('<a class="nav-link" href="/id/#services">', html)
+        self.assertNotIn("arstech.my.id/404", self.read("sitemap.xml"))
+        for word in ("jadwal", "dijadwalkan", "schedul"):
+            self.assertNotIn(word, html.lower())
+
+    def test_nginx_and_dockerfile_serve_the_404_page(self):
+        self.assertIn("error_page 404 /404.html;", self.read("nginx.conf"))
+        self.assertIn("location = /404.html { internal; }", self.read("nginx.conf"))
+        self.assertIn("COPY --from=build /site/404.html /usr/share/nginx/html/", self.read("Dockerfile"))
 
     def test_images_have_size_and_lazy_loading_below_the_fold(self):
         for rel in self.PAGES:

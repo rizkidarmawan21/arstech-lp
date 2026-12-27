@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, contrastOf } = require('./support.cjs');
 
 for (const width of [360, 390, 768, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px on /id/`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const problems = watch(page);
     await page.goto('/id/');
-    await expect(page).toHaveTitle('Arstech | Partner digital untuk usaha Anda');
+    await expect(page).toHaveTitle('Pembuatan Aplikasi dan Website untuk UMKM | Arstech');
     await expect(page.locator('h1')).toContainText('Partner digital');
     for (const id of ['services', 'flow', 'work', 'about', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
@@ -59,6 +59,33 @@ test('service exploration updates the preview and the project brief in Indonesia
   expect(url.searchParams.get('body')).toContain('Jenis proyek: Website');
   expect(url.searchParams.get('body')).toContain('Kami butuh katalog produk online.');
 });
+
+test('the form starts on Belum tahu and the mail draft carries it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/id/');
+  await expect(page.locator('#cf-type')).toHaveValue('Belum tahu');
+  await page.locator('#cf-name').fill('Pengunjung Uji');
+  await page.locator('#cf-email').fill('pengunjung@example.com');
+  await page.locator('#cf-message').fill('Kami ingin bicara soal stok.');
+  await page.locator('#cf-consent').check();
+  await page.locator('#cf-submit').click();
+  await expect(page.locator('#cf-status')).toContainText('Email Anda siap dikirim');
+  const url = new URL(await page.locator('#cf-status a').getAttribute('href'));
+  expect(url.searchParams.get('subject')).toBe('Pertanyaan proyek: Belum tahu');
+  expect(url.searchParams.get('body')).toContain('Jenis proyek: Belum tahu');
+});
+
+for (const width of [390, 1440]) {
+  test(`the offer line is readable under the hero and above the form on /id/ at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/id/');
+    await expect(page.locator('.hero .promo')).toHaveText('Gratis sampai 31 Januari 2027: konsultasi, rancangan solusi, dan prototipe yang dapat diklik.');
+    for (const selector of ['.hero .promo', '#contact .promo']) {
+      const { ratio } = await contrastOf(page, selector);
+      expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
 
 for (const width of [390, 1440]) {
   test(`the preview link carries the default service without choosing one first on /id/ at ${width}px`, async ({ page }) => {

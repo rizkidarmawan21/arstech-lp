@@ -42,4 +42,30 @@ function layoutFacts(page) {
   }));
 }
 
-module.exports = { watch, loadEverything, layoutFacts };
+// WCAG contrast of an element's text against the nearest opaque background behind it.
+function contrastOf(page, selector) {
+  return page.locator(selector).first().evaluate(el => {
+    const numbers = css => css.match(/[\d.]+/g).map(Number);
+    const luminance = ([r, g, b]) => {
+      const [R, G, B] = [r, g, b].map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    };
+    let background = 'rgb(255, 255, 255)';
+    for (let node = el; node; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      const parts = numbers(color);
+      if (parts.length === 3 || parts[3] > 0) {
+        background = color;
+        break;
+      }
+    }
+    const foreground = getComputedStyle(el).color;
+    const [a, b] = [luminance(numbers(foreground)), luminance(numbers(background))].sort((x, y) => y - x);
+    return { foreground, background, ratio: (a + 0.05) / (b + 0.05) };
+  });
+}
+
+module.exports = { watch, loadEverything, layoutFacts, contrastOf };

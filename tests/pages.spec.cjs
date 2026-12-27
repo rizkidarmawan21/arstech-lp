@@ -29,7 +29,7 @@ test('work pages list the seven projects, with one visit link and no picture for
   for (const entry of PAGES.filter(p => p.projects)) {
     await page.goto(entry.path);
     await expect(page.locator('article.work')).toHaveCount(entry.projects);
-    await expect(page.locator('article.work h3', { hasText: 'Jurnalin' })).toHaveCount(1);
+    await expect(page.locator('article.work h2', { hasText: 'Jurnalin' })).toHaveCount(1);
     await expect(page.locator('article.work').filter({ hasText: 'Jurnalin' }).locator('img')).toHaveCount(0);
     await expect(page.locator('article.work').filter({ hasText: 'PrismBilling' }).locator('a')).toHaveCount(0);
     await expect(page.locator('a[href*="tap.arstech.my.id"]')).toHaveCount(1);

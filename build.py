@@ -79,6 +79,7 @@ ORG = {
     "@id": f"{SITE}/#organization",
     "name": "Arstech",
     "url": f"{SITE}/",
+    "logo": f"{SITE}/assets/img/arstech-logo-512.png",
     "email": "info@arstech.my.id",
     "slogan": "Built to Innovate.",
     "sameAs": ["https://www.instagram.com/arstechid/"],
@@ -626,7 +627,7 @@ def main(argv=None):
     # Every generated page, so a page that is new or gone shows up as drift too.
     generated_dirs = [root / d for d in OUTPUT_DIRS]
     candidates = [
-        root / "index.html", root / "sitemap.xml", manifest_path,
+        root / "index.html", root / "404.html", root / "sitemap.xml", manifest_path,
         *(p for d in generated_dirs if d.is_dir() for p in d.rglob("*.html")),
     ]
     before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
@@ -664,6 +665,8 @@ def main(argv=None):
             )
 
         base = "../" * (len(rel.parts) - 1)
+        if rel.as_posix() == "404.html":
+            base = "/"  # nginx serves the 404 page at any depth, so its paths are absolute
         lang = meta.get("lang", "en")
         check_lang(lang, page_file)
         # Section links point at the home page of the language; on the home page itself they stay in the page.
