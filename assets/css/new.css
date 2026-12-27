@@ -102,6 +102,7 @@
 
 /* Product story: one story on the work pages. Its four parts copy the stage detail rules above. */
 .story { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 80px; align-items: start; }
+.story > div { display: flex; flex-direction: column; gap: var(--space-3); }
 .story__name { margin-top: 0; }
 .story dl > div { padding: 22px 0; border-top: 1px solid #d3dce8; }
 .story dl > div:last-child { border-bottom: 1px solid #d3dce8; }

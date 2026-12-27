@@ -43,6 +43,7 @@ for (const entry of PAGES) {
     await page.goto(entry.path);
     const section = page.locator(SECTION);
     await expect(section).toHaveCount(1);
+    await expect(page.locator('.story')).toHaveCount(1);
     await expect(section.locator('h2')).toHaveCount(1);
     await expect(section.locator('h2')).toHaveText(entry.text[1]);
     await expect(section.locator('dl')).toHaveCount(1);
