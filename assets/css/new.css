@@ -74,6 +74,10 @@
   .flow.is-live .flow__panel { display: grid; grid-column: 1 / -1; grid-row: 2; margin-top: 56px; visibility: hidden; opacity: 0; }
   .flow.is-live .flow__panel.is-open { visibility: visible; opacity: 1; }
 }
+/* 900 to 999px: the empty sign column's gap takes the name's width, so "Mendampingi" overflows its box. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .flow.is-live .flow__tab { column-gap: 0; }
+}
 
 /* Work: the screenshot is the only container */
 .n-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 40px; }
@@ -95,6 +99,15 @@
 .page-head h1 { font-size: clamp(2.8rem, 6.6vw, 6rem); letter-spacing: -.07em; line-height: 1.02; }
 .page-head p { margin-top: 24px; font-size: 1.1rem; line-height: 1.75; color: var(--muted); max-width: 54ch; }
 .page-cta { display: flex; justify-content: space-between; align-items: center; gap: 32px; }
+
+/* Product story: one story on the work pages. Its four parts copy the stage detail rules above. */
+.story { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 80px; align-items: start; }
+.story > div { display: flex; flex-direction: column; gap: var(--space-3); }
+.story__name { margin-top: 0; }
+.story dl > div { padding: 22px 0; border-top: 1px solid #d3dce8; }
+.story dl > div:last-child { border-bottom: 1px solid #d3dce8; }
+.story dt { font-size: .92rem; color: var(--muted); }
+.story dd { margin-top: 6px; font-size: 1.12rem; line-height: 1.6; color: var(--ink); max-width: 46ch; }
 
 /* Vision and mission */
 .about__row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 32px; }
@@ -121,8 +134,9 @@
 
 @media (max-width: 1100px) { .flow__panel { gap: 48px; } }
 @media (max-width: 899px) {
-  .n-hero .hero__grid, .n-head, .flow__panel, .work--wide, .about__row { grid-template-columns: minmax(0, 1fr); }
+  .n-hero .hero__grid, .n-head, .flow__panel, .work--wide, .about__row, .story { grid-template-columns: minmax(0, 1fr); }
   .flow__panel { align-items: start; align-content: start; gap: 36px; }
+  .story { gap: 36px; }
   .flow.is-live .flow__panel.is-open { padding-bottom: 40px; }
   .about__row { gap: 14px; }
   .work--wide { gap: 0; }
