@@ -29,7 +29,7 @@ function mountScenes() {
     box.innerHTML = (window.arstechScenes || {})[box.getAttribute('data-art')] || '';
     if (moving) box.classList.add('is-waiting');
   });
-  if (!moving) return;
+  if (!moving) return moving;
   var seen = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       var box = entry.target;
@@ -44,11 +44,12 @@ function mountScenes() {
     });
   }, { threshold: [0, 0.25] });
   boxes.forEach(function (box) { seen.observe(box); });
+  return moving;
 }
 
 window.startArstechFlow = function () {
   'use strict';
-  mountScenes();
+  var moving = mountScenes();
   var flow = document.querySelector('.flow');
   if (!flow) return;
   var stages = Array.prototype.slice.call(flow.querySelectorAll('.flow__tab'));
@@ -68,14 +69,22 @@ window.startArstechFlow = function () {
     stages.forEach(function (stage, i) {
       var was = stage.getAttribute('aria-expanded') === 'true';
       stage.setAttribute('aria-expanded', open[i] ? 'true' : 'false');
+      // Laptop: the open stage is the blue box, so it is not a button to press again
+      if (wide.matches && open[i]) stage.setAttribute('aria-disabled', 'true');
+      else stage.removeAttribute('aria-disabled');
       panels[i].classList.toggle('is-open', open[i]);
       // A detail that opens starts its scene over, the same as the first time it shows
       var scene = panels[i].querySelector('.iso');
       if (open[i] && !was && scene && scene.firstChild) {
         scene.classList.remove('is-playing');
-        void scene.offsetWidth;
-        scene.classList.remove('is-waiting');
-        scene.classList.add('is-playing');
+        // Phone: the detail may open below the screen, so the observer plays the scene once it is in view
+        if (moving && !wide.matches) {
+          scene.classList.add('is-waiting');
+        } else {
+          void scene.offsetWidth;
+          scene.classList.remove('is-waiting');
+          scene.classList.add('is-playing');
+        }
       }
     });
   }

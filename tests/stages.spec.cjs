@@ -110,6 +110,67 @@ for (const [path, language] of HOMES) {
       await expect(page.locator('#flow-panel-3')).toBeHidden();
     });
 
+    test('laptop: the open stage is aria-disabled, the others are not; phone has no aria-disabled', async ({ page }) => {
+      await page.setViewportSize(LAPTOP);
+      await page.goto(path);
+      await expect(page.locator('#flow-tab-1')).toHaveAttribute('aria-disabled', 'true');
+      await expect(page.locator('#flow-tab-2')).not.toHaveAttribute('aria-disabled');
+      await page.locator('#flow-tab-2').click();
+      await expect(page.locator('#flow-tab-1')).not.toHaveAttribute('aria-disabled');
+      await expect(page.locator('#flow-tab-2')).toHaveAttribute('aria-disabled', 'true');
+      await page.setViewportSize(PHONE);
+      for (const n of [1, 2, 3, 4]) {
+        await expect(page.locator(`#flow-tab-${n}`)).not.toHaveAttribute('aria-disabled');
+      }
+      await page.locator('#flow-tab-1').click();
+      await expect(page.locator('#flow-tab-1')).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#flow-tab-2')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('keyboard: a stage shows a visible focus ring when reached with Tab', async ({ page }) => {
+      await page.setViewportSize(LAPTOP);
+      await page.goto(path);
+      await page.locator('#flow-tab-1').focus();
+      await page.keyboard.press('Tab');
+      const second = page.locator('#flow-tab-2');
+      await expect(second).toBeFocused();
+      const ring = await second.evaluate(el => ({
+        focusVisible: el.matches(':focus-visible'),
+        style: getComputedStyle(el).outlineStyle,
+        width: getComputedStyle(el).outlineWidth,
+      }));
+      expect(ring).toEqual({ focusVisible: true, style: 'solid', width: '2px' });
+    });
+
+    test('laptop: stage names sit at the top of their boxes, all four alike', async ({ page }) => {
+      await page.setViewportSize(LAPTOP);
+      await page.goto(path);
+      const offsets = await page.locator('.flow__tab').evaluateAll(list => list.map(el => {
+        const style = getComputedStyle(el);
+        const name = el.querySelector('.flow__name').getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return name.top - box.top - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth);
+      }));
+      for (const offset of offsets) {
+        expect(Math.abs(offset), `${path}: name starts at the top of its box`).toBeLessThanOrEqual(1);
+      }
+    });
+
+    test('breakpoint: 899px is phone, 900px is laptop', async ({ page }) => {
+      await page.setViewportSize({ width: 899, height: 900 });
+      await page.goto(path);
+      await expect(page.locator('#flow-tab-1')).not.toHaveAttribute('aria-disabled');
+      await page.locator('#flow-tab-2').click();
+      await expect(page.locator('#flow-tab-1')).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#flow-panel-1')).toBeVisible();
+      await expect(page.locator('#flow-panel-2')).toBeVisible();
+      await page.setViewportSize({ width: 900, height: 900 });
+      await expect(page.locator('#flow-tab-2')).toHaveAttribute('aria-disabled', 'true');
+      await expect(page.locator('#flow-tab-1')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#flow-panel-1')).toBeHidden();
+      await expect(page.locator('#flow-panel-2')).toBeVisible();
+    });
+
     test('resize: phone to laptop keeps the last stage opened, laptop to phone keeps it too', async ({ page }) => {
       await page.setViewportSize(PHONE);
       const problems = watch(page);

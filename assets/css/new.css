@@ -37,7 +37,7 @@
    Laptop: four boxes, the open one shows its detail under them. Without JavaScript the rows stay and every detail shows. */
 .n-head { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px 80px; align-items: end; }
 .flow__stages { margin-top: 40px; }
-.flow__tab { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; width: 100%; padding: 22px 0; border: 0; border-top: 1px solid #d3dce8; background: none; font: inherit; text-align: left; color: var(--muted); }
+.flow__tab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 20px; width: 100%; padding: 22px 0; border: 0; border-top: 1px solid #d3dce8; background: none; font: inherit; text-align: left; color: var(--muted); }
 .flow__name { grid-column: 1; grid-row: 1; display: block; font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -.04em; color: #4d5e73; transition: color 250ms; }
 .flow__line { grid-column: 1; grid-row: 2; display: block; margin-top: 8px; font-size: .95rem; line-height: 1.65; max-width: 30ch; }
 .flow__sign { display: none; }
