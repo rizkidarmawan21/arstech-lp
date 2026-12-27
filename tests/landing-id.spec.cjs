@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts, contrastOf } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, contrastOf, headerFit } = require('./support.cjs');
 
 for (const width of [360, 390, 768, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px on /id/`, async ({ page }) => {
@@ -219,3 +219,16 @@ test('Indonesian home carries its canonical, the alternates and /id/ links', asy
   await expect(page.locator('.header__cta')).toHaveAttribute('href', '#contact');
   await expect(page.locator('.footer__nav a[href="#contact"]')).toHaveCount(1);
 });
+
+for (const width of [900, 920, 940]) {
+  test(`the Indonesian header fits at ${width}px: one line per link and button, button inside the container`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/id/');
+    const fit = await headerFit(page);
+    expect(fit.navLines).toEqual(Array(5).fill(1));
+    expect(fit.ctaLines).toBe(1);
+    expect(fit.ctaRight).toBeLessThanOrEqual(fit.contentRight + 0.5);
+    expect(fit.ctaHeight).toBeLessThanOrEqual(44.5);
+    expect(fit.navRight).toBeLessThanOrEqual(fit.actionsLeft);
+  });
+}

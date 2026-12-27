@@ -33,6 +33,12 @@
 .header__actions { margin-left: 20px; }
 .header__cta { border-radius: 4px; background: var(--navy); border-color: var(--navy); }
 .header__cta::after { content: '↗'; font-size: 1.15rem; margin-left: 14px; }
+/* 900 to 999px: the links and the Talk button sit on one line beside the logo. Tighter gaps here only; 1000px and up keep the wider spacing. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .header__inner { gap: 16px; }
+  .nav { gap: 16px; }
+  .header__actions { margin-left: 8px; }
+}
 .btn { border-radius: 5px; transition: transform 220ms, background 220ms, box-shadow 220ms; }
 .btn:hover { transform: translateY(-3px); }
 .btn:active { transform: translateY(1px); }

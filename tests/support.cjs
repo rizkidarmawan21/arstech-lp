@@ -68,4 +68,27 @@ function contrastOf(page, selector) {
   });
 }
 
-module.exports = { watch, loadEverything, layoutFacts, contrastOf };
+// Header at the current width: lines per nav link and per button, the button's right edge against the content edge,
+// its height, and the nav's right edge against the actions. Only meaningful from 900px, where the nav and button show.
+function headerFit(page) {
+  return page.evaluate(() => {
+    const lines = el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+    };
+    const inner = document.querySelector('.header__inner');
+    const cta = document.querySelector('.header__cta');
+    return {
+      navLines: [...document.querySelectorAll('.nav .nav-link')].map(lines),
+      ctaLines: lines(cta),
+      ctaRight: cta.getBoundingClientRect().right,
+      ctaHeight: cta.getBoundingClientRect().height,
+      contentRight: inner.getBoundingClientRect().right - parseFloat(getComputedStyle(inner).paddingRight),
+      navRight: document.querySelector('.nav').getBoundingClientRect().right,
+      actionsLeft: document.querySelector('.header__actions').getBoundingClientRect().left,
+    };
+  });
+}
+
+module.exports = { watch, loadEverything, layoutFacts, contrastOf, headerFit };

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts, contrastOf } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, contrastOf, headerFit } = require('./support.cjs');
 
 for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px`, async ({ page }) => {
@@ -316,3 +316,16 @@ test('English home carries its canonical and the hreflang alternates', async ({ 
   await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute('href', 'https://arstech.my.id/');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-card\.png\?v=/);
 });
+
+for (const width of [900, 920, 940]) {
+  test(`the English header fits at ${width}px: one line per link and button, button inside the container`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const fit = await headerFit(page);
+    expect(fit.navLines).toEqual(Array(5).fill(1));
+    expect(fit.ctaLines).toBe(1);
+    expect(fit.ctaRight).toBeLessThanOrEqual(fit.contentRight + 0.5);
+    expect(fit.ctaHeight).toBeLessThanOrEqual(44.5);
+    expect(fit.navRight).toBeLessThanOrEqual(fit.actionsLeft);
+  });
+}
