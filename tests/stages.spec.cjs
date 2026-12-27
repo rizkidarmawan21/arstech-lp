@@ -46,6 +46,8 @@ for (const [path, language] of HOMES) {
       await tab.click();
       await expect(tab).toHaveAttribute('aria-expanded', 'true');
       await expect(panel).toBeVisible();
+      // The detail slides in for 380ms: measure it once the slide has ended
+      await panel.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
       const button = await tab.boundingBox();
       const detail = await panel.boundingBox();
       const next = await page.locator('#flow-tab-4').boundingBox();
@@ -88,8 +90,8 @@ for (const [path, language] of HOMES) {
       const rowBottom = await second.evaluate(el => el.getBoundingClientRect().bottom);
       const detail = await page.locator('#flow-panel-2').boundingBox();
       expect(detail.y, `${path}: detail starts below the row`).toBeGreaterThanOrEqual(rowBottom - 1);
-      // The open stage stays open when tapped again: laptop always shows one detail
-      await second.click();
+      // The open stage stays open when tapped again: laptop always shows one detail. It is aria-disabled, so the click is forced.
+      await second.click({ force: true });
       await expect(second).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator('#flow-panel-2')).toBeVisible();
     });
@@ -189,6 +191,23 @@ for (const [path, language] of HOMES) {
       await expect(page.locator('#flow-panel-1')).toBeVisible();
       await expect(page.locator('#flow-panel-3')).toBeVisible();
       expect(problems).toEqual([]);
+    });
+
+    test('phone: a scene that opens below the screen plays once it scrolls into view', async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(path);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const tab = page.locator('#flow-tab-4');
+      const scene = page.locator('#flow-panel-4 .iso');
+      // dispatchEvent opens the stage without scrolling it into view, so the scene starts below the screen
+      await tab.dispatchEvent('click');
+      await expect(tab).toHaveAttribute('aria-expanded', 'true');
+      await expect(scene).toHaveClass(/is-waiting/);
+      expect(await scene.evaluate(el => el.getBoundingClientRect().top), `${path}: scene starts below the screen`).toBeGreaterThan(PHONE.height);
+      await expect(scene).not.toHaveClass(/is-playing/);
+      await scene.scrollIntoViewIfNeeded();
+      await expect(scene).toHaveClass(/is-playing/);
+      await expect(scene).not.toHaveClass(/is-waiting/);
     });
 
     test('reduced motion: an opened detail does not animate', async ({ browser }) => {
