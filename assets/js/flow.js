@@ -29,7 +29,7 @@ function mountScenes() {
     box.innerHTML = (window.arstechScenes || {})[box.getAttribute('data-art')] || '';
     if (moving) box.classList.add('is-waiting');
   });
-  if (!moving) return;
+  if (!moving) return moving;
   var seen = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       var box = entry.target;
@@ -44,45 +44,69 @@ function mountScenes() {
     });
   }, { threshold: [0, 0.25] });
   boxes.forEach(function (box) { seen.observe(box); });
+  return moving;
 }
 
 window.startArstechFlow = function () {
   'use strict';
-  mountScenes();
+  var moving = mountScenes();
   var flow = document.querySelector('.flow');
   if (!flow) return;
-  var tabs = Array.prototype.slice.call(flow.querySelectorAll('.flow__tab'));
+  var stages = Array.prototype.slice.call(flow.querySelectorAll('.flow__tab'));
   var panels = Array.prototype.slice.call(flow.querySelectorAll('.flow__panel'));
+  var wide = window.matchMedia('(min-width: 900px)');
+  var open = stages.map(function () { return false; });
+  var last = 0;
 
-  function show(index) {
-    tabs.forEach(function (tab, i) {
-      var on = i === index;
-      tab.classList.toggle('is-active', on);
-      tab.classList.toggle('is-done', i < index);
-      tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      tab.tabIndex = on ? 0 : -1;
-    });
-    panels.forEach(function (panel, i) {
-      panel.classList.toggle('is-active', i === index);
-      // Panels share one place, so the scene of the opened stage starts over here
-      var scene = panel.querySelector('.iso');
-      if (scene && scene.firstChild && flow.classList.contains('is-live')) {
+  // Laptop keeps one detail open, the last one chosen. Phone lets each stage open and close on its own.
+  function render() {
+    if (wide.matches) {
+      // Laptop shows one detail: the last one chosen if it is still open, else the first one open
+      var first = open.indexOf(true);
+      if (!open[last] && first !== -1) last = first;
+      open = open.map(function (_, i) { return i === last; });
+    }
+    stages.forEach(function (stage, i) {
+      var was = stage.getAttribute('aria-expanded') === 'true';
+      stage.setAttribute('aria-expanded', open[i] ? 'true' : 'false');
+      // Laptop: the open stage is the blue box, so it is not a button to press again
+      if (wide.matches && open[i]) stage.setAttribute('aria-disabled', 'true');
+      else stage.removeAttribute('aria-disabled');
+      panels[i].classList.toggle('is-open', open[i]);
+      // A detail that opens starts its scene over, the same as the first time it shows
+      var scene = panels[i].querySelector('.iso');
+      if (open[i] && !was && scene && scene.firstChild) {
         scene.classList.remove('is-playing');
-        if (i === index) { void scene.offsetWidth; scene.classList.remove('is-waiting'); scene.classList.add('is-playing'); }
+        // Phone: the detail may open below the screen, so the observer plays the scene once it is in view
+        if (moving && !wide.matches) {
+          scene.classList.add('is-waiting');
+        } else {
+          void scene.offsetWidth;
+          scene.classList.remove('is-waiting');
+          scene.classList.add('is-playing');
+        }
       }
     });
   }
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { show(i); });
-    tab.addEventListener('keydown', function (e) {
-      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      var next = (i + step + tabs.length) % tabs.length;
-      show(next);
-      tabs[next].focus();
-    });
+
+  function choose(index) {
+    if (wide.matches) {
+      if (index === last && open[index]) return;
+      last = index;
+      open = open.map(function () { return false; });
+      open[index] = true;
+    } else {
+      open[index] = !open[index];
+      if (open[index]) last = index;
+    }
+    render();
+  }
+
+  stages.forEach(function (stage, i) {
+    stage.addEventListener('click', function () { choose(i); });
   });
+  if (wide.addEventListener) wide.addEventListener('change', render);
   flow.classList.add('is-live');
-  show(0);
+  open[0] = true;
+  render();
 };

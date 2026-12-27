@@ -34,7 +34,7 @@
 <link rel="preload" href="../assets/fonts/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/styles.css?v=home-lang-20261224">
 <link rel="stylesheet" href="../assets/css/studio.css?v=redesign-20261226">
-<link rel="stylesheet" href="../assets/css/new.css?v=redesign-20261226c">
+<link rel="stylesheet" href="../assets/css/new.css?v=redesign-20261227b">
 <script>document.documentElement.classList.replace('no-js','js');</script>
 <script type="application/ld+json">
 {
@@ -398,28 +398,34 @@
 <section class="section" id="flow" aria-labelledby="flow-title">
 <div class="container flow">
 <div class="n-head" data-reveal><h2 class="n-title" id="flow-title">Kami pahami dulu, baru kami kerjakan.</h2><p class="n-lead">Setiap pekerjaan melewati empat tahap, dan setiap tahap menghasilkan sesuatu yang dapat Anda periksa.</p></div>
-<div class="flow__tabs" role="tablist" aria-label="Tahapan kerja Arstech">
-<button class="flow__tab is-active" type="button" role="tab" id="flow-tab-1" aria-controls="flow-panel-1" aria-selected="true"><span class="flow__name">Memahami</span><span class="flow__line">Kami mempelajari usaha Anda dan mencari akar masalahnya.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-2" aria-controls="flow-panel-2" aria-selected="false"><span class="flow__name">Merancang</span><span class="flow__line">Kami menyusun solusi sesuai kebutuhan dan kemampuan usaha Anda.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-3" aria-controls="flow-panel-3" aria-selected="false"><span class="flow__name">Menguji</span><span class="flow__line">Kami mencoba solusinya bersama Anda dan mengukur hasilnya.</span></button>
-<button class="flow__tab" type="button" role="tab" id="flow-tab-4" aria-controls="flow-panel-4" aria-selected="false"><span class="flow__name">Mendampingi</span><span class="flow__line">Kami menjaga agar sistem tetap berjalan, aman, dan terus membaik.</span></button>
-</div>
-<div class="flow__panels">
-<div class="flow__panel is-active" role="tabpanel" id="flow-panel-1" aria-labelledby="flow-tab-1">
+<div class="flow__stages" role="group" aria-label="Tahapan kerja Arstech">
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-1" aria-controls="flow-panel-1"><span class="flow__name">Memahami</span><span class="flow__line">Kami mempelajari usaha Anda dan mencari akar masalahnya.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-1">
 <dl><div><dt>Masalah yang diselesaikan</dt><dd>Kendala terasa setiap hari, tetapi penyebabnya belum jelas.</dd></div><div><dt>Yang kami kerjakan</dt><dd>Berdiskusi dengan pemilik dan tim, mengamati alur kerja, dan memeriksa sistem yang ada.</dd></div><div><dt>Yang Anda terima</dt><dd>Peta masalah, urutan prioritas, dan target yang disepakati bersama.</dd></div></dl>
 <div class="iso iso--stage" data-art="memahami" role="img" aria-label="Kaca pembesar menelusuri kendala di toko sampai ke akar masalah di bawahnya"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-2" aria-labelledby="flow-tab-2">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-2" aria-controls="flow-panel-2"><span class="flow__name">Merancang</span><span class="flow__line">Kami menyusun solusi sesuai kebutuhan dan kemampuan usaha Anda.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-2">
 <dl><div><dt>Masalah yang diselesaikan</dt><dd>Aplikasi yang tersedia tidak cocok dengan cara kerja tim.</dd></div><div><dt>Yang kami kerjakan</dt><dd>Menyusun alur kerja baru, rancangan tampilan, dan rencana teknis.</dd></div><div><dt>Yang Anda terima</dt><dd>Rancangan solusi, ruang lingkup pekerjaan, dan rincian biaya.</dd></div></dl>
 <div class="iso iso--stage" data-art="merancang" role="img" aria-label="Rancangan toko digambar di atas lembar kerja dengan pensil dan penggaris"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-3" aria-labelledby="flow-tab-3">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-3" aria-controls="flow-panel-3"><span class="flow__name">Menguji</span><span class="flow__line">Kami mencoba solusinya bersama Anda dan mengukur hasilnya.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-3">
 <dl><div><dt>Masalah yang diselesaikan</dt><dd>Biaya besar sudah keluar sebelum manfaatnya terbukti.</dd></div><div><dt>Yang kami kerjakan</dt><dd>Membangun versi awal, mengujinya dalam pekerjaan sehari-hari, dan membandingkan hasilnya dengan target.</dd></div><div><dt>Yang Anda terima</dt><dd>Versi awal yang sudah dapat digunakan beserta laporan hasilnya.</dd></div></dl>
 <div class="iso iso--stage" data-art="menguji" role="img" aria-label="Toko diperiksa, daftar uji dicentang, dan hasilnya meningkat"></div>
 </div>
-<div class="flow__panel" role="tabpanel" id="flow-panel-4" aria-labelledby="flow-tab-4">
+</div>
+<div class="flow__stage">
+<button class="flow__tab" type="button" id="flow-tab-4" aria-controls="flow-panel-4"><span class="flow__name">Mendampingi</span><span class="flow__line">Kami menjaga agar sistem tetap berjalan, aman, dan terus membaik.</span><span class="flow__sign" aria-hidden="true"></span></button>
+<div class="flow__panel" id="flow-panel-4">
 <dl><div><dt>Masalah yang diselesaikan</dt><dd>Sistem tidak lagi terurus setelah selesai dibuat.</dd></div><div><dt>Yang kami kerjakan</dt><dd>Memantau sistem, mencadangkan data, memperbarui keamanan, dan melakukan perbaikan berkala.</dd></div><div><dt>Yang Anda terima</dt><dd>Sistem yang terawat dan tim yang dapat Anda hubungi.</dd></div></dl>
 <div class="iso iso--stage" data-art="mendampingi" role="img" aria-label="Mobil layanan Arstech mendatangi toko yang sistemnya terus dipantau"></div>
+</div>
 </div>
 </div>
 </div>
@@ -527,7 +533,7 @@
 
 <script src="../assets/js/main.js?v=redesign-20261226b"></script>
 <script src="../assets/js/ascii.js?v=redesign-20261226"></script>
-<script src="../assets/js/flow.js?v=redesign-20261226"></script>
+<script src="../assets/js/flow.js?v=redesign-20261227b"></script>
 <script src="../assets/js/scenes.js?v=redesign-20261226"></script>
 <script src="../assets/js/start.js?v=redesign-20261226b"></script>
 </body>
