@@ -74,6 +74,10 @@
   .flow.is-live .flow__panel { display: grid; grid-column: 1 / -1; grid-row: 2; margin-top: 56px; visibility: hidden; opacity: 0; }
   .flow.is-live .flow__panel.is-open { visibility: visible; opacity: 1; }
 }
+/* 900 to 999px: the empty sign column's gap takes the name's width, so "Mendampingi" overflows its box. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .flow.is-live .flow__tab { column-gap: 0; }
+}
 
 /* Work: the screenshot is the only container */
 .n-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 40px; }
