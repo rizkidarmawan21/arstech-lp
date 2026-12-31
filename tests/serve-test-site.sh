@@ -15,6 +15,7 @@ trap 'exit 130' INT TERM
 
 tar -C "$root" --exclude=./node_modules --exclude=./.git --exclude=./test-results --exclude=./playwright-report \
   -cf - . | tar -C "$dir" -xf -
+chmod 700 "$dir"
 # The offer line stays in the test HTML after 1 Feb 2027, because the build for this day keeps it.
 BUILD_DATE=2026-12-27 python3 "$dir/build.py"
 cd "$dir"

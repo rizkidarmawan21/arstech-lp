@@ -9,5 +9,7 @@ module.exports = defineConfig({
     command: 'bash tests/serve-test-site.sh',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
+    // SIGTERM lets the script's EXIT trap remove the temp copy; a SIGKILL would skip it.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });
