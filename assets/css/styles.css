@@ -446,6 +446,7 @@ p { text-wrap: pretty; }
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--muted);
@@ -477,7 +478,7 @@ p { text-wrap: pretty; }
   gap: var(--space-2);
 }
 
-.header__cta { display: none; }
+.header__cta { display: none; white-space: nowrap; }
 @media (min-width: 900px) { .header__cta { display: inline-flex; } }
 
 /* Language switch: EN | ID. The header one shows from 900px, the menu one always shows inside the drawer. */
@@ -1388,7 +1389,7 @@ p { text-wrap: pretty; }
 }
 
 .field__req {
-  font-size: var(--text-caption);
+  font-size: .875rem;
   font-weight: 500;
   color: var(--on-dark-faint);
 }
@@ -1437,7 +1438,7 @@ p { text-wrap: pretty; }
 }
 
 .field__help {
-  font-size: var(--text-caption);
+  font-size: .875rem;
   color: var(--on-dark-faint);
 }
 
@@ -1445,7 +1446,7 @@ p { text-wrap: pretty; }
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-caption);
+  font-size: .875rem;
   font-weight: 500;
   color: #F4A9A0;
 }

@@ -40,6 +40,10 @@ ROOT = Path(__file__).resolve().parent
 SITE = "https://arstech.my.id"
 JAKARTA = timezone(timedelta(hours=7))
 WORDS_PER_MINUTE = 200
+# The offer line ends at this moment. From the build day that starts at PROMO_END (Asia/Jakarta) the build drops the
+# lines from the HTML, and layout.html hides them in the browser from the same instant, whatever the device time zone.
+PROMO_END = datetime(2027, 2, 1, tzinfo=JAKARTA)
+PROMO_LINE = re.compile(r'^<p class="promo">[^\n]*</p>\n', re.M)
 SCHEDULE_WEEKDAYS = (1, 3)  # Tuesday, Thursday
 MANIFEST = "build-manifest.json"
 SCHEDULE = "schedule.txt"
@@ -79,6 +83,7 @@ ORG = {
     "@id": f"{SITE}/#organization",
     "name": "Arstech",
     "url": f"{SITE}/",
+    "logo": f"{SITE}/assets/img/arstech-logo-512.png",
     "email": "info@arstech.my.id",
     "slogan": "Built to Innovate.",
     "sameAs": ["https://www.instagram.com/arstechid/"],
@@ -446,6 +451,7 @@ def render_page(templates, base, head, body, where):
         styles=head["styles"],
         scripts=head["scripts"],
         base=base,
+        promo_end=PROMO_END.isoformat(),
         content=body,
         header=substitute(header, nav, where),
         footer=substitute(footer, {
@@ -626,7 +632,7 @@ def main(argv=None):
     # Every generated page, so a page that is new or gone shows up as drift too.
     generated_dirs = [root / d for d in OUTPUT_DIRS]
     candidates = [
-        root / "index.html", root / "sitemap.xml", manifest_path,
+        root / "index.html", root / "404.html", root / "sitemap.xml", manifest_path,
         *(p for d in generated_dirs if d.is_dir() for p in d.rglob("*.html")),
     ]
     before = {p.relative_to(root).as_posix(): read_or_none(p) for p in candidates} if args.check else {}
@@ -663,7 +669,12 @@ def main(argv=None):
                 f"  The page source probably lost its content."
             )
 
+        if today >= PROMO_END.date():
+            body = PROMO_LINE.sub("", body)
+
         base = "../" * (len(rel.parts) - 1)
+        if rel.as_posix() == "404.html":
+            base = "/"  # nginx serves the 404 page at any depth, so its paths are absolute
         lang = meta.get("lang", "en")
         check_lang(lang, page_file)
         # Section links point at the home page of the language; on the home page itself they stay in the page.

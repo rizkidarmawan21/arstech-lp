@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, contrastOf, headerFit } = require('./support.cjs');
 
 for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
   test(`layout and content remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const problems = watch(page);
     await page.goto('/');
-    await expect(page).toHaveTitle('Arstech | A digital partner for your business');
+    await expect(page).toHaveTitle('Business Apps and Websites in Indonesia | Arstech');
     await expect(page.locator('h1')).toContainText('digital partner');
     for (const id of ['services', 'flow', 'work', 'about', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
@@ -24,6 +24,44 @@ for (const width of [320, 360, 390, 768, 900, 1024, 1366, 1440]) {
     await expect(page.locator('.footer__top')).toHaveAttribute('href', '#top');
   });
 }
+
+test('the form starts on Not sure yet and the mail draft carries it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('#cf-type')).toHaveValue('Not sure yet');
+  await page.locator('#cf-name').fill('Test visitor');
+  await page.locator('#cf-email').fill('visitor@example.com');
+  await page.locator('#cf-message').fill('We want to talk about our stock.');
+  await page.locator('#cf-consent').check();
+  await page.locator('#cf-submit').click();
+  await expect(page.locator('#cf-status')).toContainText('Your brief is ready to send');
+  const url = new URL(await page.locator('#cf-status a').getAttribute('href'));
+  expect(url.searchParams.get('subject')).toBe('Project enquiry: Not sure yet');
+  expect(url.searchParams.get('body')).toContain('Project type: Not sure yet');
+});
+
+for (const width of [390, 1440]) {
+  test(`the offer line is readable under the hero and above the form at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime('2027-01-15T12:00:00+07:00');
+    await page.goto('/');
+    await expect(page.locator('.hero .promo')).toHaveText('Free until 31 January 2027: consultation, solution design, and a clickable prototype.');
+    for (const selector of ['.hero .promo', '#contact .promo']) {
+      const { ratio } = await contrastOf(page, selector);
+      expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
+
+test('the English menu: Articles (ID) in the header, Articles (in Indonesian) in the footer and the phone menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.header .nav-link[href="blog/"]')).toHaveText('Articles (ID)');
+  await expect(page.locator('.footer a[href="blog/"]')).toHaveText('Articles (in Indonesian)');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#menu-toggle').click();
+  await expect(page.locator('.mobile-menu__link[href="blog/"]')).toHaveText('Articles (in Indonesian)');
+});
 
 test('the redesigned home has no testimonials, WhatsApp contact or placeholders', async ({ page }) => {
   await page.goto('/');
@@ -289,3 +327,16 @@ test('English home carries its canonical and the hreflang alternates', async ({ 
   await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute('href', 'https://arstech.my.id/');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-card\.png\?v=/);
 });
+
+for (const width of [900, 920, 940]) {
+  test(`the English header fits at ${width}px: one line per link and button, button inside the container`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const fit = await headerFit(page);
+    expect(fit.navLines).toEqual(Array(5).fill(1));
+    expect(fit.ctaLines).toBe(1);
+    expect(fit.ctaRight).toBeLessThanOrEqual(fit.contentRight + 0.5);
+    expect(fit.ctaHeight).toBeLessThanOrEqual(44.5);
+    expect(fit.navRight).toBeLessThanOrEqual(fit.actionsLeft);
+  });
+}

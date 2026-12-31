@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watch, loadEverything, layoutFacts } = require('./support.cjs');
+const { watch, loadEverything, layoutFacts, headerFit } = require('./support.cjs');
 
 const PAGES = [
   { path: '/work/', h1: 'Our work', projects: 7 },
@@ -29,7 +29,7 @@ test('work pages list the seven projects, with one visit link and no picture for
   for (const entry of PAGES.filter(p => p.projects)) {
     await page.goto(entry.path);
     await expect(page.locator('article.work')).toHaveCount(entry.projects);
-    await expect(page.locator('article.work h3', { hasText: 'Jurnalin' })).toHaveCount(1);
+    await expect(page.locator('article.work h2', { hasText: 'Jurnalin' })).toHaveCount(1);
     await expect(page.locator('article.work').filter({ hasText: 'Jurnalin' }).locator('img')).toHaveCount(0);
     await expect(page.locator('article.work').filter({ hasText: 'PrismBilling' }).locator('a')).toHaveCount(0);
     await expect(page.locator('a[href*="tap.arstech.my.id"]')).toHaveCount(1);
@@ -80,3 +80,19 @@ test('blog list shows the five live articles and the article links back home', a
   await expect(page.locator('.lang-switch--header a[hreflang="en"]')).toHaveAttribute('href', '../../');
   await expect(page.locator('.footer__top')).toHaveAttribute('href', '../../id/');
 });
+
+for (const path of ['/work/', '/id/karya/', '/404.html']) {
+  for (const width of [900, 920, 940]) {
+    test(`the header fits at ${width}px on ${path}: one line per link and button, button inside the container`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const fit = await headerFit(page);
+      expect(fit.navLines.length).toBeGreaterThan(0);
+      expect(fit.navLines.every(lines => lines === 1)).toBe(true);
+      expect(fit.ctaLines).toBe(1);
+      expect(fit.ctaRight).toBeLessThanOrEqual(fit.contentRight + 0.5);
+      expect(fit.ctaHeight).toBeLessThanOrEqual(44.5);
+      expect(fit.navRight).toBeLessThanOrEqual(fit.actionsLeft);
+    });
+  }
+}
