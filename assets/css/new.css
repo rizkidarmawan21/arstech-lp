@@ -94,6 +94,7 @@
 .promo { margin-top: 18px; font-size: .95rem; font-weight: 600; line-height: 1.6; color: var(--ink); }
 .contact > .promo { margin: 0 0 24px; }
 .section--dark .promo { color: var(--on-dark-muted); }
+.promo-over .promo { display: none; }
 .work__frame--text { display: flex; align-items: center; padding: 0 40px; background: var(--blue-tint); }
 .work__wordmark { font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 800; line-height: 1; letter-spacing: -.05em; color: var(--navy); }
 .work--wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 56px; align-items: center; }

@@ -40,6 +40,10 @@ ROOT = Path(__file__).resolve().parent
 SITE = "https://arstech.my.id"
 JAKARTA = timezone(timedelta(hours=7))
 WORDS_PER_MINUTE = 200
+# The offer line ends at this moment. From the build day that starts at PROMO_END (Asia/Jakarta) the build drops the
+# lines from the HTML, and layout.html hides them in the browser from the same instant, whatever the device time zone.
+PROMO_END = datetime(2027, 2, 1, tzinfo=JAKARTA)
+PROMO_LINE = re.compile(r'^<p class="promo">[^\n]*</p>\n', re.M)
 SCHEDULE_WEEKDAYS = (1, 3)  # Tuesday, Thursday
 MANIFEST = "build-manifest.json"
 SCHEDULE = "schedule.txt"
@@ -447,6 +451,7 @@ def render_page(templates, base, head, body, where):
         styles=head["styles"],
         scripts=head["scripts"],
         base=base,
+        promo_end=PROMO_END.isoformat(),
         content=body,
         header=substitute(header, nav, where),
         footer=substitute(footer, {
@@ -663,6 +668,9 @@ def main(argv=None):
                 f"({len(body.strip())} chars after the front matter).\n"
                 f"  The page source probably lost its content."
             )
+
+        if today >= PROMO_END.date():
+            body = PROMO_LINE.sub("", body)
 
         base = "../" * (len(rel.parts) - 1)
         if rel.as_posix() == "404.html":

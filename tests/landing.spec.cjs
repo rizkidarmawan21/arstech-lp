@@ -43,6 +43,7 @@ test('the form starts on Not sure yet and the mail draft carries it', async ({ p
 for (const width of [390, 1440]) {
   test(`the offer line is readable under the hero and above the form at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime('2027-01-15T12:00:00+07:00');
     await page.goto('/');
     await expect(page.locator('.hero .promo')).toHaveText('Free until 31 January 2027: consultation, solution design, and a clickable prototype.');
     for (const selector of ['.hero .promo', '#contact .promo']) {
@@ -51,6 +52,16 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test('the English menu: Articles (ID) in the header, Articles (in Indonesian) in the footer and the phone menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.header .nav-link[href="blog/"]')).toHaveText('Articles (ID)');
+  await expect(page.locator('.footer a[href="blog/"]')).toHaveText('Articles (in Indonesian)');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#menu-toggle').click();
+  await expect(page.locator('.mobile-menu__link[href="blog/"]')).toHaveText('Articles (in Indonesian)');
+});
 
 test('the redesigned home has no testimonials, WhatsApp contact or placeholders', async ({ page }) => {
   await page.goto('/');

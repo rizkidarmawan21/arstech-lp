@@ -78,6 +78,7 @@ test('the form starts on Belum tahu and the mail draft carries it', async ({ pag
 for (const width of [390, 1440]) {
   test(`the offer line is readable under the hero and above the form on /id/ at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime('2027-01-15T12:00:00+07:00');
     await page.goto('/id/');
     await expect(page.locator('.hero .promo')).toHaveText('Gratis sampai 31 Januari 2027: konsultasi, rancangan solusi, dan prototipe yang dapat diklik.');
     for (const selector of ['.hero .promo', '#contact .promo']) {

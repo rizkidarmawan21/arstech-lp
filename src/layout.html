@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="{{base}}assets/css/studio.css?v=redesign-20261227">
 {{styles}}
 <script>document.documentElement.classList.replace('no-js','js');</script>
+<script>if (Date.now() >= Date.parse('{{promo_end}}')) document.documentElement.classList.add('promo-over');</script>
 <script type="application/ld+json">
 {{jsonld}}
 </script>

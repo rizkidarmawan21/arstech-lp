@@ -402,6 +402,69 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(build.jakarta_today(early_utc).isoformat(), "2027-03-01")
 
 
+class PromoEndTest(unittest.TestCase):
+    """The offer line ends on 1 Feb 2027 in Asia/Jakarta. Built from the real sources, one build per test."""
+
+    HOME_PAGES = ("index.html", "id/index.html")
+    LINES = {
+        "index.html": "Free until 31 January 2027: consultation, solution design, and a clickable prototype.",
+        "id/index.html": "Gratis sampai 31 Januari 2027: konsultasi, rancangan solusi, dan prototipe yang dapat diklik.",
+    }
+    END_SCRIPT = "Date.parse('2027-02-01T00:00:00+07:00')"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="arstech-promo-test-"))
+        self.root = self.tmp / "site"
+        shutil.copytree(REPO, self.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def build(self, build_date):
+        proc = run_build(self.root, build_date)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def read(self, rel):
+        return (self.root / rel).read_text(encoding="utf-8")
+
+    def test_offer_lines_stay_on_the_last_day(self):
+        self.build("2027-01-31")
+        for rel, text in self.LINES.items():
+            with self.subTest(rel):
+                html = self.read(rel)
+                self.assertEqual(html.count(f'<p class="promo">{text}</p>'), 2)
+
+    def test_offer_lines_are_not_in_the_html_from_the_end_day(self):
+        self.build("2027-02-01")
+        for rel, text in self.LINES.items():
+            with self.subTest(rel):
+                html = self.read(rel)
+                self.assertNotIn(text, html)
+                self.assertNotIn('class="promo"', html)
+                self.assertIn(self.END_SCRIPT, html)
+
+    def test_browser_end_moment_is_the_same_text_on_every_page(self):
+        self.build("2027-01-31")
+        for rel in self.HOME_PAGES + ("404.html", "blog/index.html"):
+            with self.subTest(rel):
+                self.assertEqual(self.read(rel).count(self.END_SCRIPT), 1)
+
+    def test_check_passes_on_a_later_day_for_output_built_before_the_end(self):
+        self.build("2027-01-31")
+        self.assertEqual(run_build(self.root, None, ["--check"]).returncode, 0)
+
+    def test_check_passes_on_a_later_day_for_output_built_after_the_end(self):
+        self.build("2027-02-01")
+        self.assertEqual(run_build(self.root, None, ["--check"]).returncode, 0)
+
+    def test_lastmod_does_not_change_with_the_end_date(self):
+        self.build("2027-01-31")
+        before = self.read("sitemap.xml")
+        self.build("2027-02-01")
+        self.assertEqual(before, self.read("sitemap.xml"))
+        self.assertIn(f"<loc>{SITE}/</loc>\n    <lastmod>2026-12-27</lastmod>", before)
+
+
 GIT_STUB = """#!/usr/bin/env bash
 # Test stub for git. Only clone is allowed: it copies the fixture site into the target folder.
 echo "git $*" >> "$STUB_LOG"
